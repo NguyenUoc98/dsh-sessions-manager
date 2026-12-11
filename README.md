@@ -1,6 +1,6 @@
 # dsh-sessions-manager
 
-> 中文 | [English](./README.en.md)
+> [中文](./README.zh.md) | English
 
 ![GitHub stars](https://img.shields.io/github/stars/TOBYCAI/dsh-sessions-manager?style=flat-square&color=facc15)
 ![Downloads](https://img.shields.io/github/downloads/TOBYCAI/dsh-sessions-manager/total?style=flat-square&color=14b8a6)
@@ -8,347 +8,347 @@
 ![daily compat](https://img.shields.io/github/actions/workflow/status/TOBYCAI/dsh-sessions-manager/compat.yml?branch=main&label=daily-compat&style=flat-square)
 ![DSH plugin](https://img.shields.io/badge/DSH-plugin-4d6bfe?style=flat-square)
 
-DSH 的会话只有一个收尾动作：归档。删不掉、搬不走、看不出谁是谁派生的，也不知道哪个早就想不起来的历史会话在悄悄占着几百兆磁盘。
+DSH gives you exactly one way to close out a session: archive it. You can't delete one, can't move it to another workspace, can't tell which session spawned which, and have no idea which forgotten conversation is sitting on a few hundred megabytes of disk.
 
-这个插件把这几件事补上。设置里多一个面板，侧栏会话行的 ⋯ 菜单多四项。删除先进回收站，误删能捞回来；跨工作区移动不用再重开一个会话。子代理和 fork 分支终于能看见，空白会话也能集中清掉。读写全部走 DSH 官方接口，不 fork 也不改官方源码。
+This plugin fills those gaps. A new panel under Settings, four extra items in the sidebar's session ⋯ menu. Deletes land in a recycle bin first, so a wrong click is recoverable. Moving a session across workspaces no longer means starting a new conversation. Subagents and forks become visible, and empty sessions can be cleaned up in bulk. Reads and writes go through DSH's official surface. The host isn't forked or patched.
 
-## 安装
+## Install
 
 ```sh
 dsh plugin --profile desktop add dsh-sessions-manager
 ```
 
-装完重启 DSH。然后「设置 → 会话管理」，以及侧栏会话行的 ⋯ 菜单，就在那儿了。
+Restart DSH afterwards. Settings → 会话管理 and the sidebar's session ⋯ menu are there.
 
-另外两种装法：
+Two other ways in:
 
 ```sh
-# 跟随 main 最新提交
+# track the latest commit on main
 dsh plugin --profile desktop add "github:TOBYCAI/dsh-sessions-manager"
 
-# 本地改代码时（clone 后 link 进去）
+# working on the source locally (clone, then link)
 git clone https://github.com/TOBYCAI/dsh-sessions-manager.git
 dsh plugin --profile desktop add link:/path/to/dsh-sessions-manager
 ```
 
-如果你也用 `dsh web`，把 `--profile desktop` 换成 `--profile web` 再来一遍。
+On `dsh web` too? Run the same thing with `--profile web`.
 
-卸载用 `dsh plugin --profile desktop remove dsh-sessions-manager`，不会动任何会话日志。被这个插件删过的会话仍躺在 DSH 的「已归档」里，可以在 DSH 侧恢复。
+To remove it: `dsh plugin --profile desktop remove dsh-sessions-manager`. No session log is touched. Sessions deleted through this plugin still sit in DSH's Archived section and can be restored from there.
 
-## 会多出什么
+## What you get
 
-| 位置 | 多了什么 |
+| Where | What's added |
 |---|---|
-| 侧栏会话行的 ⋯ 菜单 | 标记未读、收藏、移动会话、删除会话 |
-| 侧栏父会话行 | 「▸ N」子代理折叠徽标、绿色「⑂ 分支」标记 |
-| 设置 → 会话管理 | 全部会话的列表、搜索、筛选、详情、批量操作 |
-| 同上 → 回收站 | 删掉的会话，可恢复或彻底清理 |
+| Sidebar session ⋯ menu | Mark unread, star / unstar, move session, delete session |
+| Sidebar parent rows | A "▸ N" subagent folding badge, a green "⑂ 分支" badge |
+| Settings → 会话管理 | Every session, with search, filters, details and batch actions |
+| Same panel → Recycle bin | Deleted sessions, restorable or purgeable |
 
-## 侧边栏
+## Sidebar
 
-### ⋯ 菜单
+### The ⋯ menu
 
-四项，按危险程度插在 DSH 自己的菜单项之间。置顶、重命名、分叉、复制 Session ID、归档都还是官方那套。
+Four items, slotted between DSH's own by risk. Pin, rename, fork, copy Session ID and archive stay exactly as they were.
 
-- **标记未读**（最上面）。切过去之后状态点变蓝，回到这个会话时自动清掉。蓝点本身也能点，点了就取消。
-- **收藏**。已收藏的会话这一项直接写成「取消收藏」，点一下就换回来——和设置面板里会话行左边那颗星是同一个开关、同一份存储：菜单里的改动设置面板打开即见，设置面板里的改动菜单最多晚半分钟反映（菜单缓存会话状态 30 秒）。
-- **移动会话**（归档下面）。右边弹出工作区列表，选一个就走。当前所在的工作区标着「当前」，点不动。
-- **删除会话**（最下面，红字）。进回收站，不立即物理删除。
+- **Mark unread** (top). The status dot turns blue, and the mark clears itself when you open the session. The blue dot is clickable too, and clicking it clears the mark.
+- **Star / unstar**. Once a session is starred the item reads "取消收藏" instead, and clicking it switches back — the same switch and the same store as the star at the left of a row in the panel: a change made from the menu shows up in the panel as soon as it opens, while a change made in the panel can take up to half a minute to reach the menu (it caches session state for 30 s).
+- **Move session** (below Archive). A workspace list opens to the right; pick one and it moves. The workspace it's already in is labeled "当前" and can't be picked.
+- **Delete session** (bottom, in red). Goes to the recycle bin, not an immediate physical delete.
 
-`0.2.2` 开始菜单由宿主用 portal 渲染，沿 DOM 往上已经摸不到会话行了。所以这里走官方 `ctx.contextMenus.register({ target: 'session' })`，会话 ID 由宿主直接给出，不依赖任何 DOM 形状。`0.2.0`–`0.2.1` 没有这个服务，退回 DOM 注入。
+Since `0.2.2` the host renders this menu in a portal, so walking up the DOM no longer reaches the session row. The plugin registers through the official `ctx.contextMenus.register({ target: 'session' })` instead. The session id is handed over by the host, and nothing depends on DOM shape. On `0.2.0` through `0.2.1`, where that service doesn't exist, it falls back to DOM injection.
 
-### 拖到别的工作区
+### Dragging to another workspace
 
-除了菜单，也可以直接把会话行拖到目标工作区的标题上，松手就切过去。目标会高亮，拖回原工作区会被拦下，失败有反馈。
+Besides the menu, you can drag a session row onto a workspace heading and drop it there. The target highlights, dropping it back where it came from is refused, and failures report themselves.
 
-拖到侧栏列表的上下边缘会自动滚动，越靠边越快，到顶到底就停，所以视口外的工作区标题也够得着。
+Hold the drag near the top or bottom edge of the sidebar list and it scrolls. It speeds up the closer you get and stops at either end, which puts a workspace heading outside the viewport within reach.
 
-### 子代理与分支
+### Subagents and branches
 
-DSH 侧栏按设计不显示子代理行。插件按官方头部字段（`origin: 'subagent'`、`parentSession`、`delegationDepth`）把子代理行插到父会话下面：父行被选中或鼠标悬停时冒出一枚圆角徽标「▸ N」（N 是子代理数，完整说明在悬停提示与读屏标签里），点开是缩进的子行，点一下就用官方 API 打开那个子代理会话。子代理被删掉后，折叠列表跟着收敛。
+DSH's sidebar deliberately doesn't render subagent rows. The plugin reads the official header fields (`origin: 'subagent'`, `parentSession`, `delegationDepth`) and injects those rows under their parent: a rounded "▸ N" badge shows up when the parent row is selected or hovered (N is the subagent count; the full wording lives in the tooltip and the screen-reader label), clicking it expands the indented children, clicking a child opens that subagent through the official API. Delete a subagent and the folded list shrinks with it.
 
-子行标题走官方投影缓存，冷会话的标题在后台预热：预热期间画骨架条占位，预热落定自动补齐，不会停在半截 ID 上。确实没有标题的（老 runtime 没有预热通道，或日志里就没有标题事件）显示成「未命名 · 短 ID」，彼此仍可区分，完整 ID 悬停可见。
+Child titles come from the official projection cache, and cold sessions are warmed in the background: a skeleton bar holds the space while warming, and the real title fills in on its own once warmup settles, so a row never stays stuck on half an id. Sessions that genuinely have no title (older runtimes without a warmup channel, or logs that never carried a title event) read "未命名 · short id", still distinguishable from each other, with the full id available on hover.
 
-fork 出来的会话带绿色「⑂ 分支」标记，悬停能看到来源父会话。
+Forked sessions carry a green "⑂ 分支" badge; hover to see which session they came from.
 
-侧栏只打标记，不重排。这些行由官方 React 托管，重排整棵树会跟它对不上。要看成组的树，去设置面板。
+The sidebar only badges rows, it doesn't reorder them. Those rows are owned by the host's React tree, and rearranging things underneath it goes out of sync fast. For a grouped tree, use the settings panel.
 
-### 冷启动时的标题
+### Titles on a cold start
 
-侧栏标题不靠现读日志。`0.2.2` 起先问官方的持久投影缓存：只读会话头，不碰日志文件，没打开过的历史会话也能直接拿到标题。缓存里没有就先留空，后台分批补齐；补上之后，屏幕上已经渲染的行和「⑂ 分支」的悬停说明会自己更新，不用等页面重建。旧 runtime 上则用日志里最新的 `session/title` 修正，改名后同样不必先打开。
+Sidebar titles aren't read from logs on the spot. Since `0.2.2` they come from the runtime's persisted projection cache, which reads the header and nothing else, so a historical session you never opened still shows its title. A genuine miss renders blank first and fills in from a background queue; once it lands, rows already on screen and the "⑂ 分支" chip's tooltip update themselves without waiting for a rebuild. On older runtimes the plugin corrects the cache from the latest `session/title` in the log, so a rename shows up without opening the session either.
 
-### 状态点
+### Status dots
 
-运行中、等你接管、完成未读、出错，这四个状态点还是 DSH 自己画的（`StateDot`），插件不重画也不遮。只补了一个 DSH 没有的语义：
+Running, waiting on you, finished-unread and errored: those four dots are still drawn by DSH's own `StateDot`. The plugin doesn't repaint them or cover them. It adds one state DSH doesn't have:
 
-| 圆点 | 状态 | 说明 |
+| Dot | State | Notes |
 |---|---|---|
-| 🔵 蓝 | 手动标记未读 | 通过 ⋯ 菜单标记；进入会话后自动清除，也可直接点蓝点取消 |
+| 🔵 Blue | Manually marked unread | Set from the ⋯ menu; cleared when you open the session, or by clicking the dot |
 
-蓝点出现时占的是同一个状态槽，原生点临时让位；取消标记后立刻回来。
+The blue dot takes the same slot (the native dot steps aside for the moment) and the native dot is back the instant you clear the mark.
 
-## 设置面板
+## Settings panel
 
-### 查看与搜索
+### Browsing and search
 
-顶部三个常驻视图：全部、活动、已归档。已收藏、空白、回收站收在行尾的箭头按钮里，点一下横向滑出。常用的站外面，不常用的收起来。低频视图处于选中态时会一直展开。
+Three views sit at the top permanently: All, Active, Archived. Starred, Empty and Recycle bin live behind an arrow at the end of the row and slide out sideways. The common ones stay out front; the rare ones stay out of the way. A low-frequency view stays expanded while it's selected.
 
-搜索框认标题、会话 ID 和工作区名。工作区下拉里除了真实工作区，还有两项特殊的：「未分组」收没有工作区的会话，「工作区已删」收工作区目录已经不在了的会话，面板上的同名 chip 是同一个意思。排序按创建时间或标题。
+Search matches title, session ID and workspace name. The workspace dropdown lists your real workspaces plus two special ones: "未分组" for sessions with no workspace, and "工作区已删" for sessions whose workspace directory is gone. Same meaning as the chips on the cards. Sort by creation time or title.
 
-列表上方只有一句话说明现在看到的是什么，比如「显示 5 个会话，另有 4 个子代理折叠在父会话下」。
+Above the list there's a single sentence telling you what you're looking at, like "Showing 5 sessions, 4 more subagents folded under their parents".
 
-筛选栏下面还有一排维护用的按钮：存储占用、标签管理、自动归档。点开才占地方，平时不挡路。
+Under the filter row sits a strip of maintenance buttons: storage usage, tags, auto-archive. They only take up room once opened.
 
-### 会话详情
+### Session details
 
-点开单条会话，能看到：
+Expand a session to see:
 
-- 磁盘占用
-- 轮次、步骤、用户 / 助手消息数、工具调用数、图片附件数
-- 工具使用分布
-- 搜索与抓取记录
-- write / edit 写过的文件（磁盘上已经不存在的路径会过滤掉）
-- 血缘：父会话、子会话、子代理
+- disk usage
+- turns, steps, user / assistant message counts, tool calls, image attachments
+- tool-usage breakdown
+- search and fetch records
+- files touched by write / edit (paths that no longer exist on disk are filtered out)
+- lineage: parent, children, subagents
 
-底部两个导出入口。「下载原始日志 (ZIP)」直接走官方 `session.export`，含子会话与附件，后端不支持时按钮不显示；「导出 Markdown」由插件把会话渲染成能读的对话记录：front matter、按轮分节、用户 / 助手 / 工具调用摘要，流式增量不会重复。
+Two export buttons at the bottom. "Download raw log (ZIP)" goes straight to the official `session.export` endpoint, subsessions and attachments included; the button hides itself when the backend doesn't support it. "Export Markdown" renders the session into something readable: front matter, per-turn sections, user / assistant / tool-call summaries, with streaming deltas deduplicated.
 
-### 血缘分组
+### Lineage grouping
 
-顶部「分组」下拉有两个选项：
+The "Grouping" dropdown has two options:
 
-- **血缘**（默认）：子代理折叠到父会话下面，同一来源 fork 出来的分支聚成一组「▸ N 分支」。
-- **平铺**：跟 DSH 原生一致，子代理逐行并列，可以单独勾选。
+- **Lineage** (default): subagents fold under their parent, sessions forked from the same source gather into a "▸ N 分支" group.
+- **Flat**: same as native DSH. Subagents sit inline and can be selected one by one.
 
-血缘视图下有几条规则值得先知道：
+A few rules worth knowing while you're in lineage view:
 
-- 分支组内按创建时间升序，来源父行留在原位。
-- 父会话被筛掉、归档或删掉时，组头降级成 `来源：<短 ID>`，一行都不会丢。所以「活动」视图里出现「来源：」组头是正常的，不是 bug。
-- 子代理不占顶层行，不计入「全部 / 活动 / 已归档 / 空白」的计数，也不参与全选。
-- 父会话不在当前列表里的子代理，统一收进列表末尾的「未归属的子代理会话」卡片，默认收起，搜索命中会自动展开。不会拿一堆「(无标题)」行把列表铺满。
+- Branch groups are ordered by creation time, oldest first, and the source row stays where it was.
+- When the parent is filtered out, archived or deleted, the group header degrades to `来源：<short id>` and no row is lost. So a "来源：" header showing up in the Active view is expected, not a bug.
+- Subagents don't take top-level rows: they're left out of the All / Active / Archived / Empty counts and out of select-all.
+- Subagents whose parent isn't in the current list collect into a "未归属的子代理会话" card at the end, collapsed by default and auto-expanded by a search hit. The list never fills up with rows of "(untitled)".
 
-### 批量
+### Batch actions
 
-勾选之后能批量归档、恢复、删除、移动。归档的会话从侧栏消失，恢复的会放回原工作区分组。
+Once anything is selected you can archive, restore, delete or move in bulk. Archiving takes sessions out of the sidebar; restoring puts them back into their original workspace group.
 
-操作栏吸顶钉在面板顶部，列表再长也不用滑回上面。
+The action bar pins to the top of the panel, so a long list doesn't make you scroll back up.
 
-全选只覆盖当前真正占一行、能单独勾选的会话。折叠中的子代理、聚拢的分支成员、「来源：」组头都不在内，避免选中界面上根本看不见的东西。批量删除按父会话级联子代理，确认框会写明连带几个。
+Select-all only covers rows that render and can be checked individually. Folded subagents, gathered branch members and "来源：" headers are excluded, so you can't select something you can't see. Batch delete cascades to subagents and says how many it took along.
 
-「移动所选…」复用单条移动的面板：已有工作区、新建目录、系统目录浏览都行。一条失败不影响其它，失败明细逐条回报。
+"Move selected…" reuses the single-move sheet: existing workspace, new directory, or the native directory picker. One failure doesn't block the rest, and each failure is reported on its own.
 
-### 星标、标签、筛选预设
+### Stars, tags, saved filters
 
-星标是会话行左侧的常驻按钮，单击收藏或取消，先改界面再落盘，失败回滚。「已收藏」是独立视图，跟活动 / 归档状态叠加，归档的会话照样能收藏。
+Stars are the button that always sits on the left of a session row: click to star, click again to unstar. The UI updates first and rolls back if the write fails. Starred is its own view and stacks with active / archived, so an archived session can be starred.
 
-标签用来做你自己的分类，全局最多 200 个，单个会话最多 10 个，支持重命名和合并。删除标签只删标签和它的归属关系，不碰会话本身。
+Tags are for your own classification: up to 200 overall, 10 per session, renameable and mergeable. Deleting a tag removes the tag and its assignments, never the sessions.
 
-「视图 + 工作区 + 排序 + 标签」这一套可以存成预设，最多 20 条，下次一键还原。
+"View + workspace + sort + tag" can be saved as a preset, up to 20, restored with one click.
 
-这三样都存在插件自己的索引里（本机 DSH 数据目录下），不跟账号走，换台机器不会同步过去。会话被彻底删除时，对应的星标和标签归属会自动清掉。
+All three live in plugin-owned indexes under this machine's DSH data directory. They don't follow your account and won't sync to another machine. Purge a session and its stars and tag assignments are cleaned up with it.
 
-### 存储占用与自动归档
+### Storage usage and auto-archive
 
-**存储占用**按工作区聚合会话日志占了多少磁盘，带占比条和会话数，再列出最占地方的 10 个会话。纯只读，默认收起，点开才统计，所以不会拖慢列表。
+**Storage usage** aggregates session-log disk usage per workspace with share bars and session counts, then lists the ten largest sessions. It is read-only, collapsed by default, and computed only when opened, so it never slows the list down.
 
-**自动归档**可以把 30 / 60 / 90 天没动过的会话收进「已归档」，默认关闭。当前正在用的会话和已收藏的会话不会被归档（收藏这条保护可以关掉）。它只打归档标记，不删数据，随时能恢复。检查在打开面板时顺带触发，每天最多一次，也可以点「立即检查」。
+**Auto-archive** can push sessions untouched for 30 / 60 / 90 days into Archived. Off by default. The session you're currently in and any starred session are never archived (the starred guard can be turned off). It only sets an archived flag and deletes nothing, so it's one click back. The check runs lazily when you open the panel, at most once a day, and there's a "Check now" button.
 
-## 回收站
+## Recycle bin
 
-删除是软删除：日志还留在原工作区目录里，回收站只记一条索引，列表上标着待清理数量和删除时间。
+Deleting is a soft delete: the log stays in its original workspace directory and the recycle bin just records an index entry, with the pending count and deletion date shown in the list.
 
-有个副作用容易让人意外：删除的同时，插件会把会话写进 **DSH 自己的归档**。这样即使你停用或卸载了插件，这些会话也不会重新冒回活动列表，它们老老实实待在 DSH 的「已归档」里。恢复时按删除前的状态对称还原。
+One side effect tends to surprise people: deleting also **writes the session into DSH's native archive**. That way, even with this plugin disabled or removed, those sessions don't reappear in the active list; they stay put under DSH's Archived. Restoring puts the pre-delete state back symmetrically.
 
-回收站里能做的事：
+What you can do in there:
 
-- **恢复**：回到原工作区。
-- **彻底删除**：物理清理日志。
-- **删父会话会连带子代理**：默认把整棵子树一起收进来（子代理的生命周期本来就跟父会话走），确认框里可以取消勾选保留它们。恢复或彻底删除父会话时同样级联，不会在回收站里留下没爹的孤儿。你自己单独删掉的子代理不会被父会话重新认领。
-- **清空回收站**：一次全清。保留策略默认永久，也可以设 7 / 30 / 90 天自动清理，另有日志完整性校验。
+- **Restore**: back to the original workspace.
+- **Permanently delete**: physically remove the log.
+- **Deleting a parent takes its subagents along**: the whole subtree moves in by default (subagent lifetime follows the parent), and the dialog lets you opt out. Restoring or purging the parent cascades the same way, so no parentless orphans are left behind. A subagent you deleted on its own is never re-adopted by its parent.
+- **Empty the bin**: everything at once. Retention is forever by default, or 7 / 30 / 90 days, and there's a log-integrity check.
 
-恢复和彻底删除都会先确认文件真的在盘上：索引记的路径和磁盘实际代际不一致时按实际文件纠偏；目标确实不在，或者删完复核发现文件还在，都返回明确错误并**保留条目**，不会出现「说成功了但文件还在」。
+Both actions verify that the file is really on disk first. If the recorded path disagrees with the generation actually present, it's corrected from disk; if the target really is gone, or a file survives the unlink, you get an explicit error and **the entry stays**. No "success" while the file is still there.
 
-回收站索引是版本化 schema，变更串行、原子写入，旧版的数组索引会自动迁移。彻底删除会先落一个墓碑，等 live Session 和持久化控制器退出、移除日志、重建工作区索引。即使重连，或者宿主还拿着旧索引，也不会让它重新出现，或者生成一个空的「未分组」。
+The bin index is a versioned schema with serialized, atomic writes; older array indexes migrate automatically. A permanent delete writes a tombstone first, waits for the live Session and the persistence controller to retire, removes the log and rebuilds the workspace index. A reconnect, or a host still holding a stale index, can't bring it back or spawn an empty "未分组".
 
-## 两个不太直观的行为
+## Two things that aren't obvious
 
-### 搬一个正在用的会话
+### Moving a session that's currently open
 
-DSH 给每个会话日志加了单写者锁。会话一旦被打开（哪怕只是选中它），写所有权就归 agent-loop 了。官方没有「关闭会话」这个入口，这个所有权只在 DSH 进程退出时释放。切走不释放，干等着也不释放。
+Every session log has a single-writer lock. The moment a session is opened, even by selecting it, the agent loop owns its write handle. The host exposes no "close session" action, and that ownership is released only when the DSH process exits. Switching away doesn't release it. Waiting doesn't either.
 
-这时候硬搬很危险：写者会继续往旧文件写，还会在旧路径上重建一个空壳目录。
+Forcing the move at that point is dangerous: the live writer keeps appending to the old file and re-creates a shell at the old path.
 
-所以被占用的会话走排队：
+So held-open sessions get queued instead:
 
-- 移动请求不会失败，会话进队列（`~/.dsh/sessions-manager/pending-moves.json`），界面如实说「已排队」。
-- 插件启动后立刻密集重试（0、1、3、6、12、30 秒），必须抢在浏览器打开那些会话之前；之后每 2 分钟兜底一次，宿主释放会话时也会触发。
-- 队列最多 50 条。同一条连续 5 次因为**非占用**原因失败，就放弃并记日志；启动后 30 秒内的失败不计入，免得启动竞态把队列丢掉。
-- 队列非空时，面板上有个「待移动队列」小节，可以逐条取消。
-- 后台搬完或者最终放弃，都会落成通知，下次打开 DSH 页面时弹出来（放弃的带原因）。通知在服务端留到你确认，最多 20 条、最长 7 天，没弹出来也不会丢。
+- The request doesn't fail. The session goes into a queue (`~/.dsh/sessions-manager/pending-moves.json`) and the UI says "queued", which is the truth.
+- The plugin retries densely right after startup (0, 1, 3, 6, 12, 30 s), because it has to win the race against the browser opening those sessions. After that it falls back to every 2 minutes, and fires whenever the host releases a session.
+- Up to 50 entries. An entry that fails five times for **non-lock** reasons is dropped and logged; failures within the first 30 s after startup don't count, so a startup race can't quietly eat your queue.
+- While the queue isn't empty, the panel shows a "待移动队列" section where you can cancel entries one by one.
+- A background completion or a final give-up becomes a notice, surfaced as a toast the next time a DSH page opens (give-ups carry the reason). Notices stay on the server until acknowledged, up to 20 of them and at most 7 days, so closing the page early doesn't lose one.
 
-真要搬一个正在用的会话：先发起移动让它进队列，然后重启 DSH，**先别打开那个会话**。启动后几秒内它就搬完了。没完成的项跨重启还在。
+To get one moved: request the move (it queues), restart DSH, and **don't open that session first**. It completes a few seconds after startup. Unfinished entries survive restarts.
 
-### 什么样的会话算空白
+### What counts as an empty session
 
-`0.1.3` 之后日志头部扩容，而且新建会话时必定先写一帧生命周期元数据，所以按体积猜「有没有内容」不成立了。现在的做法是看事件类型：对候选会话走官方解码，头部之外没有任何内容事件才算空白。解码失败按非空处理，宁可多留一个，也不误删。
+Since `0.1.3` the log header grew, and creating a session always writes a lifecycle-metadata frame first, so guessing "does it have content" from size no longer works. The plugin looks at event types instead: candidates go through official decoding, and a session is empty only when there is no content event beyond the header. Decode failures count as non-empty, on the principle that keeping one extra beats deleting something real.
 
-有一类情况要单独说：**插件注入的上下文不算内容**。`agent/inbox/spliced` 如果只插入了 `source.kind` 以 `plugin:` 开头的消息、或者 `form: 'instructions'` 的消息，并且没删掉任何消息，这个会话仍然算空白。真正的用户消息，以及认不出来的载荷，照旧算内容。
+One case deserves its own paragraph: **plugin-injected context doesn't count as content**. If an `agent/inbox/spliced` event only inserts messages whose `source.kind` starts with `plugin:` or whose `form` is `'instructions'`, and removed nothing, the session is still empty. Real user messages, and payloads it can't identify, still count.
 
-判断不挡数据：侧栏数据首拍就返回，空白与否先按「未知」处理（未知不隐藏，也不计入空白），后台小队列逐条判，结论落盘跨重启复用，后面的拍自动收敛。
+The check stays off the data path: sidebar data answers on the first tick, emptiness starts as "unknown" (unknown is neither hidden nor counted), a small background queue decides, verdicts persist across restarts, and later ticks converge.
 
-侧栏的空白行由插件隐藏，但**当前会话那一条永远不隐藏**，刚建的对话必须能在侧栏看见。上游只过滤它已知是空白、且不是当前会话的行；对没有投影缓存记录的冷会话，上游按「未知 = 非空」处理，剩下的这层由插件补。管理空白会话去面板的「空白」视图。
+The plugin hides empty rows in the sidebar, but **the current session is never hidden**. A conversation you just created has to be visible. Upstream filters only the rows it already knows are blank and that aren't the current one; for cold sessions with no projection-cache record it treats them as unknown, i.e. non-empty, and this plugin covers the rest. Managing them lives in the panel's Empty view.
 
-## 截图
+## Screenshots
 
 <details>
-<summary>展开查看 10 张截图（侧边栏菜单 / 侧栏子代理折叠 / 设置面板 / 批量移动 / 空白视图 / 自动归档 / 存储占用 / 已收藏 / 回收站 / 会话详情）</summary>
+<summary>Expand for the 10 screenshots (sidebar menu / sidebar subagent folding / settings panel / batch move / empty view / auto-archive / storage usage / starred / recycle bin / session details)</summary>
 
-![主页侧边栏 ⋯ 菜单（标记未读、移动会话、删除会话）](assets/screenshot-session-submenu.png)
+![Sidebar ⋯ menu: mark unread, move session, delete session](assets/screenshot-session-submenu.png)
 
-![主页侧边栏子代理折叠（「▸ N」徽标 + 就地展开）与「⑂ 分支」标记](assets/screenshot-session-subagent.png)
+![Sidebar subagent folding ("▸ N" badge + in-place expansion) and the "⑂ 分支" branch badge](assets/screenshot-session-subagent.png)
 
-![设置面板「会话管理」（血缘分组 / 空白视图 / 筛选收纳）](assets/screenshot-session-settings.png)
+![Settings panel "Session Manager" (lineage grouping / empty view / collapsed filters)](assets/screenshot-session-settings.png)
 
-![批量移动面板与吸顶批量操作栏](assets/screenshot-session-multimove.png)
+![Batch move sheet and the sticky batch action bar](assets/screenshot-session-multimove.png)
 
-![空白会话视图（事件类型法识别）](assets/screenshot-session-empty.png)
+![Empty-sessions view (event-type detection)](assets/screenshot-session-empty.png)
 
-![自动归档面板（维护栏内联展开）](assets/screenshot-session-autoarch.png)
+![Auto-archive panel (inline sheet in the maintenance bar)](assets/screenshot-session-autoarch.png)
 
-![存储占用分析（维护栏内联展开）](assets/screenshot-session-storage.png)
+![Storage analysis (inline sheet in the maintenance bar)](assets/screenshot-session-storage.png)
 
-![已收藏（星标）视图](assets/screenshot-session-starred.png)
+![Starred (favorites) view](assets/screenshot-session-starred.png)
 
-![回收站](assets/screenshot-session-trash.png)
+![Recycle bin](assets/screenshot-session-trash.png)
 
-![会话详情（磁盘占用 / 统计 / 工具使用）](assets/screenshot-session-details.png)
+![Session details: disk usage / stats / tool usage](assets/screenshot-session-details.png)
 
 </details>
 
-## 已知限制
+## Known limitations
 
-- **活跃会话搬不走，得重启。** 上游不释放写所有权，只能排队等进程退出，没有别的办法。
-- **回滚 runtime 会让升级后打开过的会话读不了。** 日志迁移是单向的，退回旧版本就没有解码能力了。回滚前先备份 `~/.dsh/sessions`。迁移会保留原文件，所以同一个会话目录里同时躺着 `session.jsonl.zstd` 和更高代的 `session.vN.jsonl.zstd` 是正常的，插件按磁盘上实际存在的最高代读。
-- **损坏的旧日志修不了。** 官方只迁移受支持的旧日志，遇到未知事件或损坏数据会拒绝迁移，也不做修复。这类会话在插件里表现为 `SessionFormatUnsupportedMigrationError` 或 `SessionFormatError`，插件没有代修能力，只能照实报。
-- **侧栏不重排。** 子代理行只是插进去，不会重新排整棵树，理由见上文。
-- **空白判定偏保守。** 解码失败按非空算，这是有意的，所以「空白」视图里可能漏掉几个实际空着的会话。
-- **删除会写进 DSH 原生归档。** 为了让 DSH 自己的账本也跟着收敛，卸载插件后会话不会复活。真想让它彻底消失，去回收站「彻底删除」。
-- **星标、标签、预设跟机器走。** 存在本机 DSH 数据目录里，不同步到账号。
-- **支持底板是 `0.2`。** `0.1.x` 已不再兼容：那代持久化没有会话句柄接口，读取、回收站、彻底删除和跨工作区移动都无法安全实现。装到 `0.1.x` 上插件仍能装载，但会在面板上标出「需要 DSH 0.2 或更高版本」，不做任何降级猜测。
-- **老 runtime 能力更少。** 同在 `0.2` 线内，`0.2.0`/`0.2.1` 缺 `contextMenus` 与投影缓存，菜单退回 DOM 注入、冷标题退回日志修正，其余只开放能安全验证的操作。
+- **An open session can't be moved without a restart.** Upstream doesn't release write ownership, so it queues until the process exits.
+- **Rolling the runtime back makes recently opened sessions unreadable.** Log migration is one-way: once a session has been opened on a newer runtime, an older one has no decoder for it. Back up `~/.dsh/sessions` before a rollback. Migration keeps the original files, so a session directory legitimately holds `session.jsonl.zstd` next to a higher-generation `session.vN.jsonl.zstd`; the plugin reads the highest generation actually on disk.
+- **Corrupted old logs can't be repaired.** The runtime migrates supported old logs only, and refuses unknown events or damaged data without repairing anything. Those sessions surface as `SessionFormatUnsupportedMigrationError` or `SessionFormatError`. The plugin has no repair path and reports what it sees.
+- **The sidebar doesn't reorder.** Subagent rows are injected, not sorted into a new tree. See above.
+- **Empty detection leans conservative.** Decode failures count as non-empty, which is deliberate, so the Empty view may miss a few genuinely empty sessions.
+- **Deleting also writes DSH's native archive.** It's what keeps DSH's own ledger in agreement and stops sessions from coming back after you uninstall. If you want one gone for good, purge it from the recycle bin.
+- **Stars, tags and presets are per machine.** They live in the local DSH data directory and don't sync to your account.
+- **The support floor is `0.2`.** `0.1.x` is no longer supported: that persistence generation has no session-handle contract, so reads, the recycle bin, permanent delete and cross-workspace moves cannot be implemented safely. On `0.1.x` the plugin still loads, but the panel reports that DSH 0.2 or later is required instead of guessing a degraded path.
+- **Older runtimes expose less.** Within the `0.2` line, `0.2.0` and `0.2.1` lack `contextMenus` and the projection cache, so the menu falls back to DOM injection and cold titles fall back to log correction; everything else enables only what can be verified safely.
 
-## 兼容性
+## Compatibility
 
-支持 DSH `0.2.0` 及以上（`0.1.x` 不再兼容）。DSH Desktop 和 `dsh web` 都能用，同一套 host + client。macOS / Windows / Linux 都行，只要 DSH 能在上面跑。host 按 `node22` 打成 Node ESM，浏览器端是 React，不依赖特定操作系统的 API。
+Supports DSH `0.2.0` and later (`0.1.x` is no longer supported). Works on DSH Desktop and `dsh web` with the same host + client, and on macOS / Windows / Linux, anywhere DSH runs. The host is built as Node ESM targeting `node22`, the browser half is React, and neither depends on OS-specific APIs.
 
-| Runtime | 状态 | 这版做了什么 |
+| Runtime | Status | What this version did |
 |---|---|---|
-| `0.2.2-rc.5` / `rc.4` | 已实测 | 上游这两版只动模型异常响应处理、服务端搜索默认值和 LiveShare 修复，会话格式、投影缓存、`contextMenus`、设计令牌逐字未变，插件行为不用改。这版把 88 个运行时包的源码逐包比对了一遍：实质改动只在 5 个包（`dsh-base` 的组合默认值、`dsh-tool-web`、`dsh-tool-cordis` 的 web API 文档、`dsh-tmux-context`、`dsh-experimental-liveshare`），没有一个碰会话面。代码里每处版本假设也复核了：冷标题仍读官方持久投影缓存，空白判定的事件白名单与官方 `KNOWN_SESSION_EVENT_TYPES` 逐条一致，菜单解析的 1 秒预算和重复注册抛错都还在 |
-| `0.2.2-rc.3` | 已实测 | 左导航图标走官方 `settings.section.icon` 槽；菜单解析改同步 + 快照预热（rc.3 给异步 `resolve` 的预算是 1 秒）；同 id 重复注册会抛错，加了守卫；设计令牌换成现行名；空白判定补上 0.2.2 的状态类事件；冷标题读官方持久投影缓存（`sessionProjectionCache`，零 I/O），并用它的 `blank` 做单向预筛，侧栏空白行与上游对齐为「只藏非当前会话」 |
-| `0.2.2-rc.1` | 已实测 | 会话菜单改官方 `contextMenus` 数据注册；删除同步写原生归档；`inject` 只留真实存在的包 |
-| `0.2.1-rc.2` | 已实测 | 会话格式仍 v4；persistence 改成 cordis 插件形态（两种形态都能挂）；侧栏行包了 wrapper，折叠计数改用 `sessionCount` 校准；空分组容器变成无 role 的 `groupSection` |
-| `0.2.0-rc.1` / `rc.2` | 已实测 | `ctx.sessions` 退化成数据流服务，打开会话走 `uiWorkspace.openSession`；活跃会话改由客户端心跳上报 |
+| `0.2.2-rc.5` / `rc.4` | verified | Upstream spent these two releases on model refusal handling, the default server-side search provider, and the LiveShare fix. Session format, the projection cache, `contextMenus`, and the design tokens are byte-identical, so no plugin behaviour changed. This version diffs all 88 runtime packages one by one: only 5 have real code changes (`dsh-base` composition defaults, `dsh-tool-web`, `dsh-tool-cordis` web API docs, `dsh-tmux-context`, `dsh-experimental-liveshare`), and none of them touch the session surface. Every in-code version assumption was re-checked too: cold titles still come from the official persisted projection cache, the blank-detection event allowlist still matches the official `KNOWN_SESSION_EVENT_TYPES` entry for entry, and the 1 s menu resolution budget with the duplicate-registration throw are both unchanged |
+| `0.2.2-rc.3` | verified | Left-nav icon uses the official `settings.section.icon` slot; menu resolution is synchronous with a pre-warmed snapshot (rc.3 gives async `resolve` a 1 s budget); duplicate registration guarded (rc.3 throws on the same id twice); design tokens moved to current names; blank detection covers the 0.2.2 state events; cold titles come from the official persisted projection cache (`sessionProjectionCache`, zero I/O), whose `blank` is used as a one-way pre-filter, and blank sidebar rows now match upstream by hiding everything except the current session |
+| `0.2.2-rc.1` | verified | Session menu moved to the official `contextMenus` data registration; delete also writes the native archive flag; `inject` keeps only packages that really exist |
+| `0.2.1-rc.2` | verified | Session format still v4; persistence became a cordis plugin (both shapes mount); sidebar wraps rows, folded counts calibrated from `sessionCount`; the empty-group container is the role-less `groupSection` |
+| `0.2.0-rc.1` / `rc.2` | verified | `ctx.sessions` became a data-stream service, opening a session goes through `uiWorkspace.openSession`; the active session is reported by the client heartbeat |
 
-没验证过的未来 runtime 默认只开能认出来的安全能力，以面板上的提示和 `/archived-sessions/capabilities` 的返回为准，不看方法在不在。
+Unverified future runtimes get only the safely recognisable subset. The panel's own messages and the `/archived-sessions/capabilities` payload are what count, not whether a method happens to exist.
 
-### 能力边界与绕行路线
+### Capability boundaries and the routes around them
 
-- **回收站恢复**先校验底层会话还在不在（live / `stat` / 列表三级）。不在了返回 `DSM_SESSION_MISSING`，已经彻底删过是 `DSM_SESSION_PURGED`，索引还在但日志文件没了是 `DSM_SESSION_LOG_MISSING`；位置无法核实时标 `unverified`，不假装校验通过。恢复到「工作区已删除」的会话会成功，并提示它暂时归到「未分组」。
-- **彻底删除 / 清空回收站 / 自动物理清理**：官方公共契约没有删除 API，走的是半官方的私有路径路线：从后端实例的存储根目录字段出发做三层守卫式推导（根目录 → 会话目录结构 → 会话 ID 归属校验），通过后整目录删除，再用官方 `stat` 复核。有活跃写入的会话直接拒绝（409）。推导不出来（比如确认不了存储根目录）就禁用并说明原因，不盲删。同目录并存的多代日志会一起清掉，否则 DSH 会回退读到旧代，等于没删。
-- **跨工作区移动**的主路径是官方 `create` + `append` 事件重放：写所有权探测会拒绝被 DSH 占着写的会话，revision 前后校验防并发写，备份回滚保证失败不留半移动状态。后端有同 ID 幽灵记录时，退回 frame0 cwd 改写搬运，帧数和内容逐位校验。路径同样来自守卫式推导；移动后自动重建工作区分组索引，不用重启。因为官方按「同一 ID 只能落在一个项目目录」校验，移动是整目录搬运：先把源目录整体移开（对官方扫描彻底不可见），目标侧校验成功后删源目录，顺带回收其它项目目录里被取代的旧代副本，免得同一个会话永久卡在「跨目录重复」里，动也动不了、删也删不掉。
-- **彻底删除的墓碑不压制新会话。** 同 ID 会话被重新创建时，墓碑让位，新会话正常出现在列表和侧栏。
-- **元数据缓存**：判断日志有没有变化，新 runtime 用官方快照的 `revision`（只在同一进程内可比，不会写进跨重启的缓存文件），旧的用 `(mtime, size)` 指纹。列表的目录和创建时间直接取快照会话头，不读日志；标题也不在页面加载时现读，缓存里没有就先留空，后台分批补上再刷出来。读取失败和「确实没有标题」是两回事：失败不写缓存，稍后重试（那种会话日志一变就立刻再试），偶发一次失败不会让会话永久挂着「（无标题）」。
-- **自动归档**在新 runtime 上拿不到可靠的「最后活跃时间」，证明不了闲置就跳过（`no-activity-data`），不猜。
-- **侧栏注入**的 DOM / React fiber 识别收在一个可版本化的 adapter 里。上游侧栏结构认不出来时整体安全停用，不影响官方侧栏本身。认出来时以 MutationObserver 增量驱动为主，只留低频兜底扫描。
+- **Restoring from the bin** first confirms the underlying session still exists (live / `stat` / list, three levels). Gone returns `DSM_SESSION_MISSING`, already purged returns `DSM_SESSION_PURGED`, index present but log vanished returns `DSM_SESSION_LOG_MISSING`; when the location can't be verified it says `unverified` rather than pretending. Restoring into a deleted workspace succeeds and notes that the session is temporarily ungrouped.
+- **Permanent delete / empty bin / automatic purge**: the official contract has no delete API, so this keeps the half-official private-path route: three guarded derivations from the backend instance's storage root (root → session-directory layout → session-id ownership check), then the directory is removed and re-checked with the official `stat`. Sessions with active writes are refused (409). If derivation fails (say the storage root can't be established) the capability is disabled with a reason rather than deleting blind. Sibling generations in the same directory go too, otherwise DSH falls back to an older one and the delete accomplishes nothing.
+- **Cross-workspace moves** primarily replay official `create` + `append` events: a write-ownership probe refuses sessions DSH holds for writing, revision checks bracket the write, and a backup rollback guarantees no half-moved state. When the backend carries a same-id ghost record, it falls back to rewriting the frame-0 cwd, verifying frame count and content byte for byte. Paths come from the same guarded derivation, and the workspace group index is rebuilt after the move, so no restart is needed. Because the runtime enforces "one project directory per session id", a move relocates the whole directory: the source is moved aside first (invisible to official scanning), the target is replayed and verified, and only then is the source removed. Superseded generations left in other project directories are reclaimed along the way, so a session never gets stuck as a cross-directory duplicate that can be neither moved nor deleted.
+- **Purge tombstones don't suppress new sessions.** If a session with the same id is created again, the tombstone steps aside and the new one shows up normally.
+- **Metadata caching**: change detection uses the official snapshot `revision` on newer runtimes (comparable within one process only, never written to a cross-restart cache file) and a `(mtime, size)` fingerprint on older ones. List cwd and creation time come straight from the snapshot header without reading the log; titles aren't read at page load either: a missing title renders blank and arrives from a background queue. A read failure and "this session truly has no title" are kept strictly apart: a failure writes no cache and is retried later (immediately once that log changes), so one transient failure never leaves a session stuck at "(untitled)".
+- **Auto-archive** finds no reliable "last active" signal on newer runtimes, so when idleness can't be proven the check is skipped (`no-activity-data`) instead of guessing.
+- **Sidebar injection** keeps DOM / React-fiber recognition inside a versionable adapter. When the upstream sidebar shape isn't recognised the whole augmentation disables safely and the official sidebar is untouched. When it is recognised, it runs mostly on incremental MutationObserver updates with a low-frequency fallback sweep.
 
-## 开发
+## Development
 
-`lib/` 是预构建好的，clone 下来直接能用，不需要 esbuild。要改源码：
+`lib/` is prebuilt, so a clone works as-is without esbuild. To change the source:
 
 ```sh
 npm i -D esbuild
-npm run build       # 重新生成 lib/
-npm run check:dist  # 重建后与仓库产物比对（CI 跑同一道检查）
+npm run build       # regenerate lib/
+npm run check:dist  # rebuild and diff against the committed artefacts (CI runs this too)
 npm test
 ```
 
-改版本号后必须一并重建。构建指纹是 `vX.Y.Z+源码哈希`，这道比对才靠得住。
+Always rebuild when you bump the version. The build stamp is a reproducible `vX.Y.Z+source-hash`, which is what makes that diff meaningful.
 
-### 源码结构
+### Source layout
 
 ```
-package.json         npm 元数据 + dsh.bundle.patch + dsh.client（浏览器半注册）
-cordis.patch.yml     向 profile bundle 插入本插件行
-build.mjs            esbuild 构建脚本（生成 lib/，构建指纹可复现）
-lib/index.js         预构建 host（ESM）
-lib/client.js        预构建 client（ModuleLoader CJS handshake）
+package.json        npm metadata + dsh.bundle.patch + dsh.client (browser-half registration)
+cordis.patch.yml    inserts this plugin's row into the profile bundle
+build.mjs           esbuild build script (emits lib/, reproducible build stamp)
+lib/index.js        prebuilt host (ESM)
+lib/client.js       prebuilt client (ModuleLoader CJS handshake)
 
-src/index.js               host 入口：/archived-sessions/* 路由、归档 / 回收站 / 移动编排
-src/compat/capabilities.js 能力探测（按持久化代际决定开放哪些操作）
-src/compat/persistence.js  持久化适配：官方 locate 结果先验盘，失败再按磁盘布局推导
-src/handle-era-ops.js      SessionHandle 世代的操作实现（归档 / 移动 / 彻底删除）
-src/handle-era-paths.js    守卫式路径推导（根目录 → 目录结构 → 会话 ID 归属 → 最高代际）
-src/path-guard.js          日志路径归属校验（纯函数）
-src/active-session.js      活跃会话上报（clientId 分桶 + 45s TTL）
-src/pending-moves.js       排队移动队列（跨重启保留 + 重试计划）
-src/move-notices.js        排队移动终局通知的保留与确认
-src/auto-archive.js        自动归档设置（schema v4）+ 候选判定纯函数
-src/storage-stats.js       存储占用聚合（纯函数）
-src/lineage.js             血缘分类与空白会话判定（事件类型法）
-src/projection-hints.js    官方持久投影缓存的冷读助手（标题 / blank 提示，零 I/O）
-src/empty-scan-index.js    空白精判结论的磁盘缓存（指纹 + TTL 双闸门）
-src/star-index.js          星标索引（schema v3）
-src/tag-index.js           标签索引（schema v4）
-src/saved-filters.js       筛选预设（schema v1）
-src/title-persist-index.js 标题 / 元数据的磁盘小索引
-src/session-meta-cache.js  会话元数据内存缓存（按日志内容指纹校验）
-src/markdown.js            会话 → 人类可读 Markdown
-src/zstd-frame.js          zstd 多帧扫描与重写
-src/state-temp-sweep.js    原子写入残留临时文件清理
+src/index.js               host entry: /archived-sessions/* routes, archive / recycle-bin / move orchestration
+src/compat/capabilities.js capability probe (decides which operations a persistence generation allows)
+src/compat/persistence.js  persistence adapter: stat the official locate() result first, derive from disk otherwise
+src/handle-era-ops.js      SessionHandle-era operations (archive / move / permanent delete)
+src/handle-era-paths.js    guarded path derivation (root → directory layout → session-id ownership → highest generation)
+src/path-guard.js          log-path ownership checks (pure)
+src/active-session.js      active-session reporting (per-clientId buckets + 45s TTL)
+src/pending-moves.js       queued-move store (survives restarts, retry schedule)
+src/move-notices.js        retention and acknowledgement of queued-move outcome notices
+src/auto-archive.js        auto-archive settings (schema v4) + the pure candidate rule
+src/storage-stats.js       storage usage aggregation (pure)
+src/lineage.js             lineage classification and empty-session detection (event-type method)
+src/projection-hints.js    cold reader for the official projection cache (title / blank hints, zero I/O)
+src/empty-scan-index.js    on-disk cache of empty-session verdicts (fingerprint + TTL gates)
+src/star-index.js          starred-session index (schema v3)
+src/tag-index.js           tag index (schema v4)
+src/saved-filters.js       saved filter presets (schema v1)
+src/title-persist-index.js small on-disk index of titles / metadata
+src/session-meta-cache.js  in-memory session metadata cache (validated by log-content fingerprint)
+src/markdown.js            session → human-readable Markdown
+src/zstd-frame.js          zstd multi-frame scanning and rewriting
+src/state-temp-sweep.js    sweeps stale temp files left by atomic writes
 
-src/client/index.jsx       client 入口：设置面板、侧栏增强、官方 slot / contextMenus 注册
-src/client/logic.js        可单测的纯逻辑（折叠、计数、筛选、拖拽步长等）
+src/client/index.jsx       client entry: settings panel, sidebar augmentation, official slot / contextMenus registration
+src/client/logic.js        unit-tested pure logic (folding, counting, filtering, drag step, …)
 ```
 
-### Host 路由
+### Host routes
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/archived-sessions/sessions` | 列出全部会话（含已归档标记），供「会话管理」面板 |
-| POST | `/archived-sessions/list` | 列出归档会话（跳过已删除 / 不存在者） |
-| POST | `/archived-sessions/archive` | 归档（隐藏）单个会话 |
-| POST | `/archived-sessions/archive-many` | 批量归档 |
-| POST | `/archived-sessions/restore` | 取消归档单个 |
-| POST | `/archived-sessions/restore-many` | 批量取消归档 |
-| POST | `/archived-sessions/delete` | 删除单个会话：**移入回收站**（非立即物理删除），同时写入 DSH 原生归档；默认连带整棵子代理子树（`cascadeSubagents: false` 可保留），返回 `cascaded` / `cascadedIds` |
-| POST | `/archived-sessions/delete-many` | 批量移入回收站（按父会话级联子代理，返回 `cascaded` 总数） |
-| POST | `/archived-sessions/trash/list` | 列出回收站中的会话 |
-| POST | `/archived-sessions/trash/restore` | 从回收站恢复会话（连带恢复当初跟随它一起回收的子代理，返回 `cascaded`） |
-| POST | `/archived-sessions/trash/purge` | 彻底删除回收站中的单个会话（连带条目同样级联，返回 `cascaded`） |
-| POST | `/archived-sessions/trash/purge-many` | 清空 / 批量彻底删除回收站会话（按父会话级联） |
-| POST | `/archived-sessions/trash/settings` | 读取或更新自动清理策略 `{ retentionDays }`（0 / 7 / 30 / 90） |
-| POST | `/archived-sessions/trash/verify` | 校验回收站日志是否仍存在 |
-| POST | `/archived-sessions/workspaces` | 列出可选目标工作区 |
-| POST | `/archived-sessions/move` | 把会话移动到目标工作区 `{ sessionId, targetPath }`；目标会话正被 DSH 打开时返回 `{ queued: true }` 并登记排队 |
-| POST | `/archived-sessions/move-many` | 批量跨工作区移动 `{ sessionIds, targetPath }`。单条失败不阻断，失败明细逐条回报，被占用的会话进 `queued` 列表，末尾统一重建索引 |
-| POST | `/archived-sessions/pending-moves` | 查看待移动队列（会话被占用时排队，释放后自动完成） |
-| POST | `/archived-sessions/pending-moves/cancel` | 取消排队 `{ sessionIds }` |
-| POST | `/archived-sessions/pending-moves/notices/ack` | 确认排队移动终局通知（展示后清理；未确认项最长保留 7 天） |
-| POST | `/archived-sessions/details` | 会话详情（磁盘 / 统计 / 工具 / fetch / 文件 / 血缘）`{ sessionId }` |
-| POST | `/archived-sessions/sidebar-state` | 返回侧栏权威标题、回收站 ID、永久删除墓碑、**血缘分层**（子代理 / 分支 / 空白标记）、`warmPending` / `refinePending`（标题预热、空白精判两条后台队列是否仍在途）与 `moveNotices`（排队移动终局通知，空则省略字段） |
-| POST | `/archived-sessions/lineage-tree` | 递归子代理树（面板血缘分组与侧栏折叠的数据源），已过滤回收站与墓碑 |
-| POST | `/archived-sessions/star/set` | 收藏 / 取消收藏 `{ sessionId 或 sessionIds, starred }` |
-| POST | `/archived-sessions/tags/list` | 标签定义 + 会话→标签映射 `{ tags, assignments }` |
-| POST | `/archived-sessions/tags/create` | 新建标签 `{ name }`（重名 / 超 200 拒绝，错误带 code） |
-| POST | `/archived-sessions/tags/rename` | 重命名 `{ id, name }`（id 不变） |
-| POST | `/archived-sessions/tags/merge` | 并入 `{ fromId, toId }`（去重合并后源标签消失） |
-| POST | `/archived-sessions/tags/delete` | 删除标签 `{ id }`（只删定义与映射，不碰会话） |
-| POST | `/archived-sessions/tags/set` | 全量设置某会话的标签 `{ sessionId, tagIds }` |
-| POST | `/archived-sessions/filters/list` / `save` / `delete` | 筛选预设 `{ name, filters }`（≤20；filters 为不透明载荷） |
-| GET | `/archived-sessions/export-md?sessionId=` | 单会话 Markdown 导出（人类可读对话记录） |
-| POST | `/archived-sessions/storage` | 存储占用聚合（按工作区排行 + 最大的会话）`{ topN }` |
-| POST | `/archived-sessions/auto-archive/settings` | 读取或更新自动归档策略 `{ inactiveDays, skipStarred }`；读取时惰性触发每日检查 |
-| POST | `/archived-sessions/auto-archive/run` | 立即执行一次自动归档检查（忽略每日节流） |
-| POST | `/archived-sessions/capabilities` | 当前持久化代际、读取 / 归档 / 回收站 / 永久删除 / 跨工作区移动能力，以及两份客户端回显：`clientMenu: { mode, at }`（菜单通道，`contextMenus` 或 `dom`）与 `clientUi: { navSection, navIcons, navOwn, navFallback, navIconRenders, sessionRows, workspaceRows, overflowRows, stateDots, tokenBgLayer2, tokenWarn, at }`（界面自证：只含计数与令牌解析值，不含任何标题或正文） |
+| POST | `/archived-sessions/sessions` | List every session (with archived flags) for the Session Manager panel |
+| POST | `/archived-sessions/list` | List archived sessions (skipping deleted / missing ones) |
+| POST | `/archived-sessions/archive` | Archive (hide) a single session |
+| POST | `/archived-sessions/archive-many` | Batch archive |
+| POST | `/archived-sessions/restore` | Unarchive one session |
+| POST | `/archived-sessions/restore-many` | Batch unarchive |
+| POST | `/archived-sessions/delete` | Delete one session **into the recycle bin** (not an immediate physical delete) and into DSH's native archive; cascades the whole subagent subtree by default (`cascadeSubagents: false` keeps them), returning `cascaded` / `cascadedIds` |
+| POST | `/archived-sessions/delete-many` | Batch move to the recycle bin (cascades subagents, returns the total `cascaded`) |
+| POST | `/archived-sessions/trash/list` | List sessions in the recycle bin |
+| POST | `/archived-sessions/trash/restore` | Restore from the recycle bin (also restores the subagents that were carried along, returns `cascaded`) |
+| POST | `/archived-sessions/trash/purge` | Permanently delete one recycle-bin session (cascades the same way, returns `cascaded`) |
+| POST | `/archived-sessions/trash/purge-many` | Empty / batch-purge recycle-bin sessions (cascades by parent) |
+| POST | `/archived-sessions/trash/settings` | Read or update the retention policy `{ retentionDays }` (0 / 7 / 30 / 90) |
+| POST | `/archived-sessions/trash/verify` | Verify that recycle-bin logs still exist |
+| POST | `/archived-sessions/workspaces` | List candidate target workspaces |
+| POST | `/archived-sessions/move` | Move a session to a target workspace `{ sessionId, targetPath }`; returns `{ queued: true }` and enqueues when DSH holds the session open |
+| POST | `/archived-sessions/move-many` | Batch cross-workspace move `{ sessionIds, targetPath }`. One failure never blocks the rest, failures are reported per session, held-open sessions land in `queued`, and indexes are rebuilt once at the end |
+| POST | `/archived-sessions/pending-moves` | Inspect the pending-move queue (held-open sessions are queued and complete on release) |
+| POST | `/archived-sessions/pending-moves/cancel` | Cancel queued moves `{ sessionIds }` |
+| POST | `/archived-sessions/pending-moves/notices/ack` | Acknowledge queued-move outcome notices (cleared after display; unacknowledged items are kept up to 7 days) |
+| POST | `/archived-sessions/details` | Session details (disk / stats / tools / fetch / files / lineage) `{ sessionId }` |
+| POST | `/archived-sessions/sidebar-state` | Authoritative titles, recycle-bin ids, purge tombstones, **lineage classification** (subagent / branch / empty flags), `warmPending` / `refinePending` (whether the title-warmup and empty-detection queues are still in flight), and `moveNotices` (queued-move outcomes; omitted when empty) |
+| POST | `/archived-sessions/lineage-tree` | Recursive subagent tree (data source for panel grouping and sidebar folding), already filtered against the recycle bin and tombstones |
+| POST | `/archived-sessions/star/set` | Star / unstar `{ sessionId or sessionIds, starred }` |
+| POST | `/archived-sessions/tags/list` | Tag definitions + session→tag assignments `{ tags, assignments }` |
+| POST | `/archived-sessions/tags/create` | Create a tag `{ name }` (rejects duplicates / over 200, error carries a code) |
+| POST | `/archived-sessions/tags/rename` | Rename `{ id, name }` (id is stable) |
+| POST | `/archived-sessions/tags/merge` | Merge into another tag `{ fromId, toId }` (deduplicated; the source tag disappears) |
+| POST | `/archived-sessions/tags/delete` | Delete a tag `{ id }` (definition and assignments only, never the sessions) |
+| POST | `/archived-sessions/tags/set` | Replace a session's tags `{ sessionId, tagIds }` |
+| POST | `/archived-sessions/filters/list` / `save` / `delete` | Saved filter presets `{ name, filters }` (≤20; `filters` is an opaque payload) |
+| GET | `/archived-sessions/export-md?sessionId=` | Single-session Markdown export (human-readable transcript) |
+| POST | `/archived-sessions/storage` | Storage aggregation (per-workspace ranking + largest sessions) `{ topN }` |
+| POST | `/archived-sessions/auto-archive/settings` | Read or update the auto-archive policy `{ inactiveDays, skipStarred }`; reading lazily triggers the daily check |
+| POST | `/archived-sessions/auto-archive/run` | Run the auto-archive check once, ignoring the daily throttle |
+| POST | `/archived-sessions/capabilities` | Current persistence generation, read / archive / recycle-bin / purge / cross-workspace-move capabilities, plus two client echoes: `clientMenu: { mode, at }` (menu channel, `contextMenus` or `dom`) and `clientUi: { navSection, navIcons, navOwn, navFallback, navIconRenders, sessionRows, workspaceRows, overflowRows, stateDots, tokenBgLayer2, tokenWarn, at }` (UI self-evidence: counts and resolved token values only, never titles or message bodies) |
 
 ## License
 
