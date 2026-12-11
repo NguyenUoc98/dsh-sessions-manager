@@ -1,6 +1,6 @@
 # dsh-sessions-manager
 
-> [中文](./README.zh.md) | English
+> [Chinese](./README.zh.md) | English
 
 ![GitHub stars](https://img.shields.io/github/stars/TOBYCAI/dsh-sessions-manager?style=flat-square&color=facc15)
 ![Downloads](https://img.shields.io/github/downloads/TOBYCAI/dsh-sessions-manager/total?style=flat-square&color=14b8a6)
@@ -18,7 +18,7 @@ This plugin fills those gaps. A new panel under Settings, four extra items in th
 dsh plugin --profile desktop add dsh-sessions-manager
 ```
 
-Restart DSH afterwards. Settings → 会话管理 and the sidebar's session ⋯ menu are there.
+Restart DSH afterwards. Settings → Session manager and the sidebar's session ⋯ menu are there.
 
 Two other ways in:
 
@@ -40,8 +40,8 @@ To remove it: `dsh plugin --profile desktop remove dsh-sessions-manager`. No ses
 | Where | What's added |
 |---|---|
 | Sidebar session ⋯ menu | Mark unread, star / unstar, move session, delete session |
-| Sidebar parent rows | A "▸ N" subagent folding badge, a green "⑂ 分支" badge |
-| Settings → 会话管理 | Every session, with search, filters, details and batch actions |
+| Sidebar parent rows | A "▸ N" subagent folding badge, a green "⑂ Branch" badge |
+| Settings → Session manager | Every session, with search, filters, details and batch actions |
 | Same panel → Recycle bin | Deleted sessions, restorable or purgeable |
 
 ## Sidebar
@@ -51,8 +51,8 @@ To remove it: `dsh plugin --profile desktop remove dsh-sessions-manager`. No ses
 Four items, slotted between DSH's own by risk. Pin, rename, fork, copy Session ID and archive stay exactly as they were.
 
 - **Mark unread** (top). The status dot turns blue, and the mark clears itself when you open the session. The blue dot is clickable too, and clicking it clears the mark.
-- **Star / unstar**. Once a session is starred the item reads "取消收藏" instead, and clicking it switches back — the same switch and the same store as the star at the left of a row in the panel: a change made from the menu shows up in the panel as soon as it opens, while a change made in the panel can take up to half a minute to reach the menu (it caches session state for 30 s).
-- **Move session** (below Archive). A workspace list opens to the right; pick one and it moves. The workspace it's already in is labeled "当前" and can't be picked.
+- **Star / unstar**. Once a session is starred the item reads "Unstar" instead, and clicking it switches back — the same switch and the same store as the star at the left of a row in the panel: a change made from the menu shows up in the panel as soon as it opens, while a change made in the panel can take up to half a minute to reach the menu (it caches session state for 30 s).
+- **Move session** (below Archive). A workspace list opens to the right; pick one and it moves. The workspace it's already in is labeled "Current" and can't be picked.
 - **Delete session** (bottom, in red). Goes to the recycle bin, not an immediate physical delete.
 
 Since `0.2.2` the host renders this menu in a portal, so walking up the DOM no longer reaches the session row. The plugin registers through the official `ctx.contextMenus.register({ target: 'session' })` instead. The session id is handed over by the host, and nothing depends on DOM shape. On `0.2.0` through `0.2.1`, where that service doesn't exist, it falls back to DOM injection.
@@ -67,15 +67,15 @@ Hold the drag near the top or bottom edge of the sidebar list and it scrolls. It
 
 DSH's sidebar deliberately doesn't render subagent rows. The plugin reads the official header fields (`origin: 'subagent'`, `parentSession`, `delegationDepth`) and injects those rows under their parent: a rounded "▸ N" badge shows up when the parent row is selected or hovered (N is the subagent count; the full wording lives in the tooltip and the screen-reader label), clicking it expands the indented children, clicking a child opens that subagent through the official API. Delete a subagent and the folded list shrinks with it.
 
-Child titles come from the official projection cache, and cold sessions are warmed in the background: a skeleton bar holds the space while warming, and the real title fills in on its own once warmup settles, so a row never stays stuck on half an id. Sessions that genuinely have no title (older runtimes without a warmup channel, or logs that never carried a title event) read "未命名 · short id", still distinguishable from each other, with the full id available on hover.
+Child titles come from the official projection cache, and cold sessions are warmed in the background: a skeleton bar holds the space while warming, and the real title fills in on its own once warmup settles, so a row never stays stuck on half an id. Sessions that genuinely have no title (older runtimes without a warmup channel, or logs that never carried a title event) read "(untitled) · short id", still distinguishable from each other, with the full id available on hover.
 
-Forked sessions carry a green "⑂ 分支" badge; hover to see which session they came from.
+Forked sessions carry a green "⑂ Branch" badge; hover to see which session they came from.
 
 The sidebar only badges rows, it doesn't reorder them. Those rows are owned by the host's React tree, and rearranging things underneath it goes out of sync fast. For a grouped tree, use the settings panel.
 
 ### Titles on a cold start
 
-Sidebar titles aren't read from logs on the spot. Since `0.2.2` they come from the runtime's persisted projection cache, which reads the header and nothing else, so a historical session you never opened still shows its title. A genuine miss renders blank first and fills in from a background queue; once it lands, rows already on screen and the "⑂ 分支" chip's tooltip update themselves without waiting for a rebuild. On older runtimes the plugin corrects the cache from the latest `session/title` in the log, so a rename shows up without opening the session either.
+Sidebar titles aren't read from logs on the spot. Since `0.2.2` they come from the runtime's persisted projection cache, which reads the header and nothing else, so a historical session you never opened still shows its title. A genuine miss renders blank first and fills in from a background queue; once it lands, rows already on screen and the "⑂ Branch" chip's tooltip update themselves without waiting for a rebuild. On older runtimes the plugin corrects the cache from the latest `session/title` in the log, so a rename shows up without opening the session either.
 
 ### Status dots
 
@@ -93,7 +93,7 @@ The blue dot takes the same slot (the native dot steps aside for the moment) and
 
 Three views sit at the top permanently: All, Active, Archived. Starred, Empty and Recycle bin live behind an arrow at the end of the row and slide out sideways. The common ones stay out front; the rare ones stay out of the way. A low-frequency view stays expanded while it's selected.
 
-Search matches title, session ID and workspace name. The workspace dropdown lists your real workspaces plus two special ones: "未分组" for sessions with no workspace, and "工作区已删" for sessions whose workspace directory is gone. Same meaning as the chips on the cards. Sort by creation time or title.
+Search matches title, session ID and workspace name. The workspace dropdown lists your real workspaces plus two special ones: "Ungrouped" for sessions with no workspace, and "Workspace removed" for sessions whose workspace directory is gone. Same meaning as the chips on the cards. Sort by creation time or title.
 
 Above the list there's a single sentence telling you what you're looking at, like "Showing 5 sessions, 4 more subagents folded under their parents".
 
@@ -116,15 +116,15 @@ Two export buttons at the bottom. "Download raw log (ZIP)" goes straight to the 
 
 The "Grouping" dropdown has two options:
 
-- **Lineage** (default): subagents fold under their parent, sessions forked from the same source gather into a "▸ N 分支" group.
+- **Lineage** (default): subagents fold under their parent, sessions forked from the same source gather into a "▸ N Branch" group.
 - **Flat**: same as native DSH. Subagents sit inline and can be selected one by one.
 
 A few rules worth knowing while you're in lineage view:
 
 - Branch groups are ordered by creation time, oldest first, and the source row stays where it was.
-- When the parent is filtered out, archived or deleted, the group header degrades to `来源：<short id>` and no row is lost. So a "来源：" header showing up in the Active view is expected, not a bug.
+- When the parent is filtered out, archived or deleted, the group header degrades to `Source: <short id>` and no row is lost. So a "Source: " header showing up in the Active view is expected, not a bug.
 - Subagents don't take top-level rows: they're left out of the All / Active / Archived / Empty counts and out of select-all.
-- Subagents whose parent isn't in the current list collect into a "未归属的子代理会话" card at the end, collapsed by default and auto-expanded by a search hit. The list never fills up with rows of "(untitled)".
+- Subagents whose parent isn't in the current list collect into a "unattached subagent sessions" card at the end, collapsed by default and auto-expanded by a search hit. The list never fills up with rows of "(untitled)".
 
 ### Batch actions
 
@@ -132,7 +132,7 @@ Once anything is selected you can archive, restore, delete or move in bulk. Arch
 
 The action bar pins to the top of the panel, so a long list doesn't make you scroll back up.
 
-Select-all only covers rows that render and can be checked individually. Folded subagents, gathered branch members and "来源：" headers are excluded, so you can't select something you can't see. Batch delete cascades to subagents and says how many it took along.
+Select-all only covers rows that render and can be checked individually. Folded subagents, gathered branch members and "Source: " headers are excluded, so you can't select something you can't see. Batch delete cascades to subagents and says how many it took along.
 
 "Move selected…" reuses the single-move sheet: existing workspace, new directory, or the native directory picker. One failure doesn't block the rest, and each failure is reported on its own.
 
@@ -167,7 +167,7 @@ What you can do in there:
 
 Both actions verify that the file is really on disk first. If the recorded path disagrees with the generation actually present, it's corrected from disk; if the target really is gone, or a file survives the unlink, you get an explicit error and **the entry stays**. No "success" while the file is still there.
 
-The bin index is a versioned schema with serialized, atomic writes; older array indexes migrate automatically. A permanent delete writes a tombstone first, waits for the live Session and the persistence controller to retire, removes the log and rebuilds the workspace index. A reconnect, or a host still holding a stale index, can't bring it back or spawn an empty "未分组".
+The bin index is a versioned schema with serialized, atomic writes; older array indexes migrate automatically. A permanent delete writes a tombstone first, waits for the live Session and the persistence controller to retire, removes the log and rebuilds the workspace index. A reconnect, or a host still holding a stale index, can't bring it back or spawn an empty "Ungrouped".
 
 ## Two things that aren't obvious
 
@@ -182,7 +182,7 @@ So held-open sessions get queued instead:
 - The request doesn't fail. The session goes into a queue (`~/.dsh/sessions-manager/pending-moves.json`) and the UI says "queued", which is the truth.
 - The plugin retries densely right after startup (0, 1, 3, 6, 12, 30 s), because it has to win the race against the browser opening those sessions. After that it falls back to every 2 minutes, and fires whenever the host releases a session.
 - Up to 50 entries. An entry that fails five times for **non-lock** reasons is dropped and logged; failures within the first 30 s after startup don't count, so a startup race can't quietly eat your queue.
-- While the queue isn't empty, the panel shows a "待移动队列" section where you can cancel entries one by one.
+- While the queue isn't empty, the panel shows a "pending-move queue" section where you can cancel entries one by one.
 - A background completion or a final give-up becomes a notice, surfaced as a toast the next time a DSH page opens (give-ups carry the reason). Notices stay on the server until acknowledged, up to 20 of them and at most 7 days, so closing the page early doesn't lose one.
 
 To get one moved: request the move (it queues), restart DSH, and **don't open that session first**. It completes a few seconds after startup. Unfinished entries survive restarts.
@@ -204,7 +204,7 @@ The plugin hides empty rows in the sidebar, but **the current session is never h
 
 ![Sidebar ⋯ menu: mark unread, move session, delete session](assets/screenshot-session-submenu.png)
 
-![Sidebar subagent folding ("▸ N" badge + in-place expansion) and the "⑂ 分支" branch badge](assets/screenshot-session-subagent.png)
+![Sidebar subagent folding ("▸ N" badge + in-place expansion) and the "⑂ Branch" branch badge](assets/screenshot-session-subagent.png)
 
 ![Settings panel "Session Manager" (lineage grouping / empty view / collapsed filters)](assets/screenshot-session-settings.png)
 

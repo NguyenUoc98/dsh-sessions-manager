@@ -1914,7 +1914,7 @@ function SessionPanel({ workspacesSvc }) {
                         ) : (
                           <>
                             <span className="dsm-tag-name" title={t.name}>{t.name}</span>
-                            <span className="maint-note">{tagUsage[String(t.id)] || 0} 个会话</span>
+                            <span className="maint-note">{tagUsage[String(t.id)] || 0} sessions</span>
                             <span className="dsm-tag-acts">
                               <button type="button" className="archv-btn" disabled={mgrBusy || renamingTagId !== null} title="Rename this tag" onClick={() => { setRenamingTagId(String(t.id)); setRenameTagValue(t.name) }}>Rename</button>
                               {others.length > 0 && (
@@ -1954,7 +1954,7 @@ function SessionPanel({ workspacesSvc }) {
                 <div key={String(q.sessionId)} className="dsm-kid-row">
                   <span className="dsm-kid-name" title={`${q.sessionId} → ${q.targetPath || ''}`}>{shortId(q.sessionId)}… → {pathTail(q.targetPath) || 'Target workspace'}</span>
                   <span className="dsm-kid-acts">
-                    {Number.isSafeInteger(q.attempts) && q.attempts > 0 ? <span className="maint-note">Failed {q.attempts} 次</span> : null}
+                    {Number.isSafeInteger(q.attempts) && q.attempts > 0 ? <span className="maint-note">Failed {q.attempts} times</span> : null}
                     <button type="button" className="archv-btn" onClick={() => cancelQueuedMove(q.sessionId)}>Cancel</button>
                   </span>
                 </div>
@@ -2193,7 +2193,7 @@ function SessionPanel({ workspacesSvc }) {
               {selIds.length > 0 && batchMoveOpen && canMove.available && (
                 <div className="mv-sheet" role="region" aria-label="Batch move to workspace">
                   <div className="mv-sheet-head">
-                    <h3 className="mv-sheet-title">Batch move {selIds.length} 个会话</h3>
+                    <h3 className="mv-sheet-title">Batch move {selIds.length} sessions</h3>
                     <button type="button" className="mv-sheet-close" aria-label="Close" onClick={() => setBatchMoveOpen(false)}>×</button>
                   </div>
                   <div className="mv-seg" role="tablist">
@@ -2555,11 +2555,11 @@ function SessionPanel({ workspacesSvc }) {
         <div className="dlg-backdrop" onClick={() => setDelTarget(null)}>
           <div ref={dialogRef} className="dlg" role="alertdialog" aria-modal="true" aria-label="Delete session" onClick={(e) => e.stopPropagation()}>
             <h3 className="dlg-title">Delete session</h3>
-            <p className="dlg-text">Confirm deleting "{delTarget.title || delTarget.sessionId}」？将移入回收站，可在本页底部「回收站」中恢复或彻底删除。</p>
+            <p className="dlg-text">Confirm deleting "{delTarget.title || delTarget.sessionId}"? It moves to Trash, where the Trash section at the bottom of this page can restore it or delete it permanently.</p>
             {delCascadeCount > 0 && (
               <label className="dlg-check">
                 <input type="checkbox" checked={cascadeSub} disabled={busy !== null} onChange={(e) => setCascadeSub(e.target.checked)} />
-                <span>Also delete its {delCascadeCount} 个子代理会话（子代理生命周期跟随父会话）。取消勾选则保留，它们会收进「未归属的子代理会话」卡片，仍可单独处理。</span>
+                <span>Also delete its {delCascadeCount} subagent sessions (a subagent's lifetime follows its parent). Leave this unchecked to keep them; they collect into the "unattached subagent sessions" card and stay individually manageable.</span>
               </label>
             )}
             <div className="dlg-actions">
@@ -2586,7 +2586,7 @@ function SessionPanel({ workspacesSvc }) {
         </div>
         {!canPurge.available && (
           <div className="archv-empty" role="status">
-            {canPurge.reason}。回收站条目会一直保留，可随时恢复；当前 DSH 版本下移入回收站<b>Does not free up disk space</b>, session logs are still kept intact in the original workspace directory.
+            {canPurge.reason}. Trash entries are kept indefinitely and can be restored at any time; on this DSH version, moving a session to Trash <b>does not free up disk space</b>, session logs are still kept intact in the original workspace directory.
           </div>
         )}
         <div className="dtl-note">Trash is a soft delete: logs stay in the original workspace directory, and "Delete permanently" is the step that actually frees up disk space (it stays disabled when the current version does not support it).</div>
@@ -3716,7 +3716,7 @@ function installSidebarStatusDots() {
   const debugOverflowOnce = (msg) => {
     if (overflowDebugged) return
     overflowDebugged = true
-    try { console.debug('[dsh-sessions-manager] 展开计数：' + msg) } catch (e) { /* 控制台不可用 */ }
+    try { console.debug('[dsh-sessions-manager] expand count: ' + msg) } catch (e) { /* 控制台不可用 */ }
   }
   // 展开按钮的文案基线 / 上次写入值存在 dataset（而非 WeakMap）：HMR / 插件
   // 重装后新闭包里 WeakMap 是空的，会把「已扣减的文案」再当上游原文扣一次；

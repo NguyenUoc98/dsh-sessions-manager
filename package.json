@@ -3,9 +3,9 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "DSH 会话管理插件：设置面板与侧栏 ⋯ 菜单两个入口，删除进回收站、跨工作区移动、子代理血缘、空白会话清理，附磁盘占用与会话详情。支持 DSH 0.2.0 到 0.2.2-rc.5。Session manager for DeepSeek Harness: trash, move, lineage.",
+  "description": "Session manager for DeepSeek Harness: a settings panel and a sidebar ⋯ menu, with trash instead of delete, cross-workspace moves, subagent lineage, empty-session cleanup, plus disk usage and per-session details. Supports DSH 0.2.0 through 0.2.2-rc.5.",
   "icon": "./icon.svg",
-  "version": "3.9.3",
+  "version": "3.9.4",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
