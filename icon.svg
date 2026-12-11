@@ -1,0 +1,14 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t">
+  <title id="t">Session Manager</title>
+  <path d="M10 7h16a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5Z" fill="url(#a)"/>
+  <path d="M12 25.6 11.3 31.9 19.5 25.6Z" fill="url(#a)"/>
+  <circle cx="12.5" cy="16.5" r="1.7" fill="#fff" fill-opacity="0.95"/>
+  <circle cx="18" cy="16.5" r="1.7" fill="#fff" fill-opacity="0.95"/>
+  <circle cx="23.5" cy="16.5" r="1.7" fill="#fff" fill-opacity="0.95"/>
+  <defs>
+    <linearGradient id="a" x1="5" y1="7" x2="31" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8A8CFF"/>
+      <stop offset="1" stop-color="#3B4EE0"/>
+    </linearGradient>
+  </defs>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session Manager",
+    "description": "Manage DeepSeek Harness sessions: delete to trash instead of losing them, move a session between workspaces, inspect subagent lineage, clear empty sessions, and see disk usage with per-session details. Opens from Settings and from the sidebar ⋯ menu."
+  }
+}
