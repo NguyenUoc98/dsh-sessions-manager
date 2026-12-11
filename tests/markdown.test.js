@@ -17,7 +17,7 @@ test('empty session renders front matter only', () => {
   const md = renderSessionMarkdown(META, [])
   assert.ok(md.startsWith('---\n'))
   assert.equal(md.trimEnd().split('\n').filter((l) => l === '---').length, 2)
-  assert.ok(!md.includes('### 用户'))
+  assert.ok(!md.includes('### User'))
 })
 
 test('survives null, undefined and junk input', () => {
@@ -29,7 +29,7 @@ test('survives null, undefined and junk input', () => {
 test('renders user text from data.content', () => {
   const events = [{ type: 'user/message', data: { content: [{ type: 'text', text: '你好' }] } }]
   const md = renderSessionMarkdown(META, events)
-  assert.match(md, /### 用户/)
+  assert.match(md, /### User/)
   assert.ok(md.includes('你好'))
 })
 
@@ -40,7 +40,7 @@ test('renders assistant text from data.message.content, not data.content', () =>
     data: { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'text', text: '已完成' }] } },
   }]
   const md = renderSessionMarkdown(META, events)
-  assert.match(md, /### 助手/)
+  assert.match(md, /### Assistant/)
   assert.ok(md.includes('已完成'))
 })
 
@@ -71,13 +71,13 @@ test('hides reasoning unless requested', () => {
   assert.ok(!renderSessionMarkdown(META, events).includes('让我想想'))
   const withReasoning = renderSessionMarkdown(META, events, { includeReasoning: true })
   assert.ok(withReasoning.includes('让我想想'))
-  assert.ok(withReasoning.includes('思考'))
+  assert.ok(withReasoning.includes('Thinking'))
 })
 
 test('renders image blocks as placeholders', () => {
   const events = [{ type: 'user/message', data: { content: [{ type: 'image' }, { type: 'text', text: '看图' }] } }]
   const md = renderSessionMarkdown(META, events)
-  assert.match(md, /!\[图片 1\]\(attachment\)/)
+  assert.match(md, /!\[Image 1\]\(attachment\)/)
   assert.ok(md.includes('看图'))
 })
 
@@ -89,10 +89,10 @@ test('splits turns into sections', () => {
     { type: 'user/message', data: { content: [{ type: 'text', text: '第二问' }] } },
   ]
   const md = renderSessionMarkdown(META, events)
-  assert.match(md, /## 第 1 轮/)
-  assert.match(md, /## 第 2 轮/)
-  assert.ok(md.indexOf('## 第 1 轮') < md.indexOf('第一问'))
-  assert.ok(md.indexOf('第一问') < md.indexOf('## 第 2 轮'))
+  assert.match(md, /## Turn 1/)
+  assert.match(md, /## Turn 2/)
+  assert.ok(md.indexOf('## Turn 1') < md.indexOf('第一问'))
+  assert.ok(md.indexOf('第一问') < md.indexOf('## Turn 2'))
 })
 
 test('renders tool calls with a readable argument summary', () => {
@@ -101,9 +101,9 @@ test('renders tool calls with a readable argument summary', () => {
     { type: 'tool/call', data: { name: 'write', arguments: '{"file_path":"/tmp/a.txt","content":"x"}' } },
   ]
   const md = renderSessionMarkdown(META, events)
-  assert.match(md, /### 工具调用：`bash`/)
+  assert.match(md, /### Tool call: `bash`/)
   assert.ok(md.includes('ls -la'))
-  assert.match(md, /### 工具调用：`write`/)
+  assert.match(md, /### Tool call: `write`/)
   assert.ok(md.includes('/tmp/a.txt'))
 })
 
@@ -112,8 +112,8 @@ test('tool results are opt-in only', () => {
     type: 'tool/result',
     data: { message: { content: [{ type: 'tool-result', content: [{ type: 'text', text: 'ok' }] }] } },
   }]
-  assert.ok(!renderSessionMarkdown(META, events).includes('工具结果'))
-  assert.ok(renderSessionMarkdown(META, events, { includeToolResults: true }).includes('工具结果'))
+  assert.ok(!renderSessionMarkdown(META, events).includes('Tool result'))
+  assert.ok(renderSessionMarkdown(META, events, { includeToolResults: true }).includes('Tool result'))
 })
 
 test('last session/title event wins over the header title', () => {

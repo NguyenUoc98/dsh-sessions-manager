@@ -33,7 +33,7 @@ export function titleBackfillDecision({ rendered = '', baseline = null, authorit
 // 侧栏 ⋯ 菜单的收藏项文案（issue #30）：同一位置按状态切换「收藏 / 取消收藏」，
 // 与设置面板的行为对齐——那边也是原地切换，而不是「收藏」+「已收藏」并列两项。
 export function starMenuLabel(starred) {
-  return starred ? '取消收藏' : '收藏会话'
+  return starred ? 'Unstar' : 'Star session'
 }
 
 // ⋯ 菜单收藏项的星标图标：数据化菜单项要自己注册 keyed slot 才画得出图标，
@@ -167,7 +167,7 @@ export function subRowLabel({ title = '', sessionId = '', warming = false } = {}
   const tail = raw.startsWith('session-') ? raw.slice(8) : raw
   const id = tail.length <= 8 ? tail : tail.slice(0, 8)
   if (warming) return { kind: 'skeleton', text: '', id }
-  return { kind: 'unnamed', text: id ? '未命名 · ' + id : '未命名子代理', id }
+  return { kind: 'unnamed', text: id ? 'Unnamed · ' + id : 'Unnamed subagent', id }
 }
 
 // 预热是否仍在途。除了服务端两个 busy 标志，本地重取在途也算——否则预热刚
@@ -189,7 +189,7 @@ export function subTreeHasColdTitle(nodes) {
 // issue #32：徽标收紧成「caret + 数字」的圆角 pill，完整语义交给 aria-label /
 // title —— 视觉省下的宽度不能拿无障碍去换。
 export function kidsBadgeA11y(count, open) {
-  return (open ? '收起' : '展开') + '该会话的 ' + count + ' 个子代理'
+  return (open ? 'Collapse' : 'Expand') + ' the ' + count + ' subagents of this session'
 }
 
 // 展开动画的逐行延迟：只给前 8 行排队，之后一律同拍。500 节点上限的树不能
@@ -209,21 +209,21 @@ export function subRowStaggerMs(index) {
 //                「/ N」官方子代理目录）
 // where: 'panel'（设置面板内）| 'sidebar'（侧栏注入行）
 export function openSubagentToast(result, name, where) {
-  const label = name || '子代理'
+  const label = name || 'Subagent'
   if (result === 'ok') {
     return {
       kind: 'ok',
-      text: where === 'sidebar' ? `已打开「${label}」` : `已打开「${label}」— 关掉设置即可看到`,
+      text: where === 'sidebar' ? `Opened "${label}"` : `Opened "${label}" — close Settings to see it`,
     }
   }
   if (result === 'no-service') {
-    return { kind: 'err', text: '这个 DSH 版本没有开放会话切换接口，请在侧边栏手动切换' }
+    return { kind: 'err', text: 'This DSH version does not expose a session switch API; switch manually in the sidebar' }
   }
   return {
     kind: 'err',
     text: where === 'sidebar'
-      ? '打不开这个子代理：请选中它的父会话，点标题栏的「/ N」子代理目录'
-      : '打不开：请在侧边栏选中它的父会话，点标题栏的「/ N」子代理目录',
+      ? 'Cannot open this subagent: select its parent session and click the "/ N" subagent directory in the title bar'
+      : 'Cannot open: select its parent session in the sidebar and click the "/ N" subagent directory in the title bar',
   }
 }
 
@@ -253,10 +253,10 @@ export function moveNoticeText(n) {
   const id = shortId(n && n.sessionId)
   if (n && n.kind === 'moved') {
     const where = pathTail(n.targetPath)
-    return `排队中的移动已完成：${id}${where ? ` → 「${where}」` : ''}`
+    return `Queued move completed: ${id}${where ? ` → "${where}"` : ''}`
   }
   const reason = String((n && n.reason) || '').split('\n')[0].slice(0, 120)
-  return `排队中的移动多次失败已放弃：${id}${reason ? `（${reason}）` : ''}，可在 设置 → 会话管理 → 待移动队列 重新发起移动`
+  return `Queued move gave up after repeated failures: ${id}${reason ? ` (${reason})` : ''}; you can start the move again in Settings → Session manager → Pending moves`
 }
 
 /**
@@ -274,9 +274,9 @@ export function noticeToastPlan(raw, seenIds, max = 2) {
   if (!list.length) return { text: null, kind: 'ok', ackIds: [] }
   const shown = list.slice(Math.max(0, list.length - Math.max(1, max)))
   const parts = shown.map(moveNoticeText)
-  if (list.length > shown.length) parts.push(`另有 ${list.length - shown.length} 条排队移动的结果，见 设置 → 会话管理 → 待移动队列`)
+  if (list.length > shown.length) parts.push(`${list.length - shown.length} more queued move results, see Settings → Session manager → Pending moves`)
   return {
-    text: parts.join('；'),
+    text: parts.join('; '),
     kind: shown.some((n) => n.kind === 'abandoned') ? 'err' : 'ok',
     ackIds: shown.map((n) => String(n.id)),
   }
@@ -499,7 +499,7 @@ export function applyTagFilter(list, tagId) {
 // 就再也骗不回来（见 star/标签路由注释的同一纪律）。单测锁关键词（copy-guard
 // 的替身：文案生成收敛为纯函数，防回归锁在 client-logic 测试里）。
 export function tagDeleteConfirm(name) {
-  return `删除标签「${String(name == null ? '' : name) || '(未命名)'}」？只删标签，不会删除会话；打过这个标签的会话只是失去它。`
+  return `Delete tag "${String(name == null ? '' : name) || '(unnamed)'}"? Only the tag is deleted; sessions are not touched — sessions that had this tag simply lose it.`
 }
 
 // issue #29：工作区筛选除了「全部」和真实路径，还要能表达两类「没有可用工作区」

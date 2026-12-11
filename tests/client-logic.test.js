@@ -108,10 +108,10 @@ test('overlayStarred leaves the server set alone when nothing was written locall
 })
 
 test('starMenuLabel flips between star and unstar copy', () => {
-  assert.equal(starMenuLabel(true), '取消收藏')
-  assert.equal(starMenuLabel(false), '收藏会话')
+  assert.equal(starMenuLabel(true), 'Unstar')
+  assert.equal(starMenuLabel(false), 'Star session')
   // 快照冷态（未知）按未收藏处理，与 DOM 路径「先显示收藏会话、预热后校正」一致。
-  assert.equal(starMenuLabel(undefined), '收藏会话')
+  assert.equal(starMenuLabel(undefined), 'Star session')
 })
 
 test('starredOf is orthogonal to archive state', () => {
@@ -185,19 +185,19 @@ test('openSubagentToast ok: panel copy tells the user to close settings', () => 
   const m = openSubagentToast('ok', '扫描代码库', 'panel')
   assert.equal(m.kind, 'ok')
   assert.ok(m.text.includes('扫描代码库'))
-  assert.ok(m.text.includes('关掉设置'), 'panel 里会话区被设置弹层挡着，必须提醒关掉')
+  assert.ok(m.text.includes('close Settings'), 'panel 里会话区被设置弹层挡着，必须提醒关掉')
 })
 
 test('openSubagentToast ok: sidebar copy is short (no settings hint)', () => {
   const m = openSubagentToast('ok', '扫描代码库', 'sidebar')
   assert.equal(m.kind, 'ok')
-  assert.ok(!m.text.includes('设置'), '侧栏没有设置弹层遮挡，不该提示关掉设置')
+  assert.ok(!m.text.includes('Settings'), '侧栏没有设置弹层遮挡，不该提示关掉设置')
 })
 
 test('openSubagentToast err: no-service explains the runtime limitation', () => {
   const m = openSubagentToast('no-service', 'x', 'panel')
   assert.equal(m.kind, 'err')
-  assert.ok(m.text.includes('没有开放会话切换接口'))
+  assert.ok(m.text.includes('does not expose a session switch API'))
 })
 
 test('openSubagentToast err: fallback names the exact /N catalog entry point', () => {
@@ -205,13 +205,13 @@ test('openSubagentToast err: fallback names the exact /N catalog entry point', (
     const m = openSubagentToast('failed', 'x', where)
     assert.equal(m.kind, 'err')
     assert.ok(m.text.includes('/ N'), 'fallback 必须指出官方「/ N」子代理目录：' + m.text)
-    assert.ok(m.text.includes('父会话'))
+    assert.ok(m.text.includes('parent session'))
   }
 })
 
 test('openSubagentToast falls back to a generic label for unnamed subagents', () => {
-  assert.ok(openSubagentToast('ok', '', 'panel').text.includes('子代理'))
-  assert.ok(openSubagentToast('ok', null, 'panel').text.includes('子代理'))
+  assert.ok(openSubagentToast('ok', '', 'panel').text.includes('Subagent'))
+  assert.ok(openSubagentToast('ok', null, 'panel').text.includes('Subagent'))
 })
 
 // 提示停留时长（2026-09-10 用户反馈：固定 2.4s + 几十字文案 = 还没读完就消失）
@@ -271,28 +271,28 @@ test('effectiveTitleOf: 列表值优先，占位回落权威，都没有给空�
 
 // —— T2：排队移动终局通知的文案与投递计划 ——
 
-test('pathTail/moveNoticeText：路径尾段与两种终局文案', () => {
+test('pathTail/moveNoticeText: path tail and both terminal notice texts', () => {
   assert.equal(pathTail('/a/b/'), 'b')
   assert.equal(pathTail('C:\\x\\y'), 'y')
   assert.equal(pathTail(null), '')
   const moved = moveNoticeText({ kind: 'moved', sessionId: 'session-abcdef0123456789', targetPath: '/ws/新项目' })
-  assert.ok(moved.includes('已完成') && moved.includes('新项目'), moved)
+  assert.ok(moved.includes('Queued move completed') && moved.includes('新项目'), moved)
   const gone = moveNoticeText({ kind: 'abandoned', sessionId: 's', attempts: 5, reason: '首行原因\n堆栈' })
-  assert.ok(gone.includes('已放弃') && gone.includes('首行原因') && !gone.includes('堆栈'), gone)
+  assert.ok(gone.includes('gave up') && gone.includes('首行原因') && !gone.includes('堆栈'), gone)
 })
 
-test('noticeToastPlan：seen 过滤、展示最新 2 条、省略句合并、只 ack 已展示', () => {
+test('noticeToastPlan: seen filter, latest 2 shown, overflow merged, only shown acked', () => {
   const mk = (id, kind, at) => ({ id, kind, sessionId: 's-' + id, targetPath: '/a/b-' + id, at })
   const raw = [mk('n1', 'moved', 1), mk('n2', 'abandoned', 2), mk('n3', 'moved', 3)]
   const plan = noticeToastPlan(raw, new Set(['n1']), 2)
   assert.deepEqual(plan.ackIds, ['n2', 'n3'])
   assert.equal(plan.kind, 'err')
-  assert.ok(plan.text.includes('已放弃') && plan.text.includes('b-n3'), plan.text)
+  assert.ok(plan.text.includes('gave up') && plan.text.includes('b-n3'), plan.text)
   assert.ok(!plan.text.includes('b-n1'), 'seen 过的不得再出现')
   const many = Array.from({ length: 5 }, (_, i) => mk('m' + i, 'moved', i + 1))
   const p2 = noticeToastPlan(many, new Set(), 2)
   assert.equal(p2.ackIds.length, 2)
-  assert.ok(p2.text.includes('另有 3 条'), '溢出并入省略句，未展示项留在服务端')
+  assert.ok(p2.text.includes('3 more queued move results'), '溢出并入省略句，未展示项留在服务端')
   assert.equal(noticeToastPlan(undefined, new Set()).text, null)
   assert.equal(noticeToastPlan([{ id: 'x', kind: 'weird', sessionId: 's' }], new Set()).text, null)
   assert.equal(noticeToastPlan([{ id: 'y', kind: 'moved' }], new Set()).text, null, '缺 sessionId 的畸形条目丢弃')
@@ -602,13 +602,13 @@ test('applyTagFilter: 畸形输入一律宽容不抛错，非数组 tags 视为�
 
 // ---- 标签删除确认文案（copy-guard 的纯函数替身）---------------------------
 
-test('tagDeleteConfirm: 含删除红线关键词与会话名，未命名兜底', () => {
+test('tagDeleteConfirm: names the delete red line and the tag, unnamed fallback', () => {
   const t = tagDeleteConfirm('重要项目')
   assert.ok(t.includes('重要项目'), '文案必须点名被删标签')
-  assert.ok(t.includes('只删标签，不会删除会话'), '红线：必须明说不会删除会话（防用户以为会话丢）')
-  assert.ok(t.includes('删除标签'), '必须以删除标签开头表意')
-  assert.ok(tagDeleteConfirm('').includes('(未命名)'), '空名兜底')
-  assert.ok(tagDeleteConfirm(null).includes('(未命名)'), 'null 兜底')
+  assert.ok(t.includes('Only the tag is deleted; sessions are not touched'), '红线：必须明说不会删除会话（防用户以为会话丢）')
+  assert.ok(t.includes('Delete tag'), '必须以删除标签开头表意')
+  assert.ok(tagDeleteConfirm('').includes('(unnamed)'), '空名兜底')
+  assert.ok(tagDeleteConfirm(null).includes('(unnamed)'), 'null 兜底')
 })
 
 // ---- 已存筛选：快照落盘 / 读回 / 往返 / 脏数据 ----------------------------

@@ -39,16 +39,16 @@ test('subRowLabel unnamed fallback stays distinguishable and drops the fake elli
   const a = subRowLabel({ sessionId: 'session-30b8551a-9f2c' })
   const b = subRowLabel({ sessionId: 'session-4d46c978-9f2c' })
   assert.equal(a.kind, 'unnamed')
-  assert.equal(a.text, '未命名 · 30b8551a')
-  assert.equal(b.text, '未命名 · 4d46c978')
+  assert.equal(a.text, 'Unnamed · 30b8551a')
+  assert.equal(b.text, 'Unnamed · 4d46c978')
   assert.notEqual(a.text, b.text)
   assert.ok(!a.text.includes('…'))
 })
 
 test('subRowLabel tolerates a missing session id', () => {
-  assert.equal(subRowLabel({}).text, '未命名子代理')
-  assert.equal(subRowLabel({ sessionId: null }).text, '未命名子代理')
-  assert.equal(subRowLabel({ sessionId: 'abc' }).text, '未命名 · abc')
+  assert.equal(subRowLabel({}).text, 'Unnamed subagent')
+  assert.equal(subRowLabel({ sessionId: null }).text, 'Unnamed subagent')
+  assert.equal(subRowLabel({ sessionId: 'abc' }).text, 'Unnamed · abc')
 })
 
 // ---- subTreeWarming：在途判定 ------------------------------------------------
@@ -76,8 +76,8 @@ test('subTreeHasColdTitle treats an empty tree as nothing to heal', () => {
 
 // ---- kidsBadgeA11y：徽标收紧后无障碍不降级 -----------------------------------
 test('kidsBadgeA11y keeps the full meaning the compact pill dropped', () => {
-  assert.equal(kidsBadgeA11y(9, false), '展开该会话的 9 个子代理')
-  assert.equal(kidsBadgeA11y(9, true), '收起该会话的 9 个子代理')
+  assert.equal(kidsBadgeA11y(9, false), 'Expand the 9 subagents of this session')
+  assert.equal(kidsBadgeA11y(9, true), 'Collapse the 9 subagents of this session')
 })
 
 // ---- subRowStaggerMs：动画预算 ------------------------------------------------

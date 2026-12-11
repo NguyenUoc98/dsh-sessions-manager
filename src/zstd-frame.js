@@ -35,13 +35,13 @@ export function scanZstdFrames(buf, maxFrames = Number.POSITIVE_INFINITY) {
     const start = offset
     if (buf.length - offset < 4) return { frames, tornStart: start }
     if (buf.readUInt32LE(offset) !== ZSTD_MAGIC) {
-      throw new Error(`会话日志格式异常（字节 ${offset} 的 zstd magic 无效）`)
+      throw new Error(`Malformed session log (invalid zstd magic at byte ${offset})`)
     }
     offset += 4
     if (offset === buf.length) return { frames, tornStart: start }
 
     const descriptor = buf.readUInt8(offset++)
-    if ((descriptor & 0x18) !== 0) throw new Error(`会话日志格式异常（字节 ${offset - 1} 使用保留帧头位）`)
+    if ((descriptor & 0x18) !== 0) throw new Error(`Malformed session log (reserved frame header bit used at byte ${offset - 1})`)
     const contentSizeFlag = descriptor >>> 6
     const singleSegment = (descriptor & 0x20) !== 0
     const checksum = (descriptor & 0x04) !== 0
@@ -59,7 +59,7 @@ export function scanZstdFrames(buf, maxFrames = Number.POSITIVE_INFINITY) {
       const lastBlock = (blockHeader & 1) !== 0
       const blockType = (blockHeader >>> 1) & 0x03
       const blockSize = blockHeader >>> 3
-      if (blockType === 0x03) throw new Error(`会话日志格式异常（字节 ${offset - 3} 使用保留块类型）`)
+      if (blockType === 0x03) throw new Error(`Malformed session log (reserved block type used at byte ${offset - 3})`)
       const payloadBytes = blockType === 0x01 ? 1 : blockSize
       if (buf.length - offset < payloadBytes) return { frames, tornStart: start }
       offset += payloadBytes
@@ -83,7 +83,7 @@ export function findZstdFrameStarts(buf) {
 function firstFrame(buf) {
   const scan = scanZstdFrames(buf, 1)
   const frame = scan.frames[0]
-  if (!frame) throw new Error('会话日志格式异常（无完整 zstd 帧）')
+  if (!frame) throw new Error('Malformed session log (no complete zstd frame)')
   return frame
 }
 
@@ -110,7 +110,7 @@ export function rewriteFrame0Cwd(filePath, newCwd) {
   const line = nl >= 0 ? text.slice(0, nl) : text
   const obj = JSON.parse(line)
   if (obj.type !== 'session') {
-    throw new Error(`会话日志格式异常（帧0 不是 session header，实际 type=${obj.type}）`)
+    throw new Error(`Malformed session log (frame 0 is not a session header; actual type=${obj.type})`)
   }
   if (obj.cwd === newCwd) return // already correct, no rewrite needed
   obj.cwd = newCwd
@@ -136,7 +136,7 @@ export function rewriteFrame0CwdInMemory(buf, newCwd) {
   const line = nl >= 0 ? text.slice(0, nl) : text
   const obj = JSON.parse(line)
   if (obj.type !== 'session') {
-    throw new Error(`会话日志格式异常（帧0 不是 session header，实际 type=${obj.type}）`)
+    throw new Error(`Malformed session log (frame 0 is not a session header; actual type=${obj.type})`)
   }
   obj.cwd = newCwd
   const newFrame0 = zlib.zstdCompressSync(JSON.stringify(obj) + '\n', CHECKSUM_OPTS)

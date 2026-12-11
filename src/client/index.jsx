@@ -467,7 +467,7 @@ function ArchiveBoxIcon({ size = 16 }) {
 }
 
 function markSettingsNav() {
-  const LABEL = '会话管理'
+  const LABEL = 'Session manager'
   let disposed = false
   let frame = 0
   const run = () => {
@@ -551,9 +551,9 @@ function SessionPanel({ workspacesSvc }) {
   const cancelQueuedMove = async (sid) => {
     try {
       await postJSON('/archived-sessions/pending-moves/cancel', { sessionIds: [sid] })
-      showToast('已取消排队，会话留在原工作区', 'ok')
+      showToast('Queue cancelled; the session stays in its original workspace', 'ok')
       setPendingQueue((q) => q.filter((x) => String(x.sessionId) !== String(sid)))
-    } catch (e) { showToast('取消失败：' + String((e && e.message) || e), 'err') }
+    } catch (e) { showToast('Cancel failed: ' + String((e && e.message) || e), 'err') }
   }
   const [trashBusy, setTrashBusy] = useState(null)
   const [trashSettings, setTrashSettings] = useState({ retentionDays: 0 })
@@ -656,8 +656,8 @@ function SessionPanel({ workspacesSvc }) {
   }, [assignments])
   // 禁用态统一说人话：区分「还在加载」与「加载失败」两种 tagsReady=false。
   const tagsBlockedTitle = tagsState === 'failed'
-    ? '标签数据未能加载，暂时无法使用标签功能（重新打开设置面板可重试）'
-    : '标签数据加载中，稍候即可使用'
+    ? 'Tag data could not be loaded, so tagging is unavailable for now (reopen the settings panel to retry)'
+    : 'Tag data is loading; tagging will be available shortly'
 
   // tags/list：与 pending-moves 同一先例——尽力而为的旁路读取，失败降级空表
   // 并置 tagsState='failed'，绝不打扰列表主流程的错误条。
@@ -703,7 +703,7 @@ function SessionPanel({ workspacesSvc }) {
       writeLocal(row)
     } catch (e) {
       writeLocal(prev)
-      showToast('标签设置失败：' + String((e && e.message) || e), 'err')
+      showToast('Failed to set tag: ' + String((e && e.message) || e), 'err')
     } finally {
       setTagBusy(null)
     }
@@ -731,9 +731,9 @@ function SessionPanel({ workspacesSvc }) {
     try {
       const r = await postJSON('/archived-sessions/tags/create', { name })
       if (r && r.tag && r.tag.id != null) fresh = r.tag
-      else throw new Error('服务端未返回新标签')
+      else throw new Error('The server did not return the new tag')
     } catch (e) {
-      showToast('新建标签失败：' + String((e && e.message) || e), 'err')
+      showToast('Failed to create tag: ' + String((e && e.message) || e), 'err')
     }
     if (!fresh) { setTagBusy(null); return }
     setTagDefs((d) => (d.some((t) => String(t.id) === String(fresh.id)) ? d : d.concat(fresh)))
@@ -758,7 +758,7 @@ function SessionPanel({ workspacesSvc }) {
         setMgrTagName('')
       }
     } catch (e) {
-      showToast('新建标签失败：' + String((e && e.message) || e), 'err')
+      showToast('Failed to create tag: ' + String((e && e.message) || e), 'err')
     } finally {
       setMgrBusy(false)
     }
@@ -774,7 +774,7 @@ function SessionPanel({ workspacesSvc }) {
       setTagDefs((d) => d.map((t) => (String(t.id) === String(tag.id) ? Object.assign({}, t, { name }) : t)))
       setRenamingTagId(null)
     } catch (e) {
-      showToast('重命名失败：' + String((e && e.message) || e), 'err')
+      showToast('Rename failed: ' + String((e && e.message) || e), 'err')
     } finally {
       setMgrBusy(false)
     }
@@ -807,7 +807,7 @@ function SessionPanel({ workspacesSvc }) {
       if (tagFilterRef.current === gone) setTagFilter('')
       setMergeTarget((m) => { const n = Object.assign({}, m); delete n[gone]; return n })
     } catch (e) {
-      showToast('删除标签失败：' + String((e && e.message) || e), 'err')
+      showToast('Failed to delete tag: ' + String((e && e.message) || e), 'err')
     } finally {
       setMgrBusy(false)
     }
@@ -855,9 +855,9 @@ function SessionPanel({ workspacesSvc }) {
         }
         return Object.assign({}, x, { tags: nextT })
       }))
-      showToast(`已并入「${tagMap.get(String(toId)) || '目标标签'}」`)
+      showToast(`Merged into "${tagMap.get(String(toId)) || 'target tag'}"`)
     } catch (e) {
-      showToast('合并标签失败：' + String((e && e.message) || e), 'err')
+      showToast('Failed to merge tags: ' + String((e && e.message) || e), 'err')
     } finally {
       setMgrBusy(false)
     }
@@ -879,10 +879,10 @@ function SessionPanel({ workspacesSvc }) {
       if (r && r.item) setSavedFilters((l) => (l.some((x) => String(x.id) === String(r.item.id)) ? l : l.concat(r.item)))
       setSaveFilterOpen(false)
       setSaveFilterName('')
-      showToast(`已保存筛选「${(r && r.item && r.item.name) || name}」`)
+      showToast(`Saved filter "${(r && r.item && r.item.name) || name}"`)
     } catch (e) {
       // 409 重名 / 409 上限 / 400 名字无效：服务端中文消息原样转达。
-      showToast('保存筛选失败：' + String((e && e.message) || e), 'err')
+      showToast('Failed to save filter: ' + String((e && e.message) || e), 'err')
     } finally {
       setMgrBusy(false)
     }
@@ -909,8 +909,8 @@ function SessionPanel({ workspacesSvc }) {
     setSortBy(shape.sort)
     setTagFilter(tagUnavailable ? '' : shape.tag)
     if (degraded.length) {
-      const labels = { view: '视图', workspace: '工作区', sort: '排序', tag: '标签' }
-      showToast(`已应用筛选「${item.name}」，但其中 ${[...new Set(degraded)].map((k) => labels[k] || k).join('、')} 条件已失效并回落默认`, 'err')
+      const labels = { view: 'View', workspace: 'Workspace', sort: 'Sort', tag: 'Tag' }
+      showToast(`Applied filter "${item.name}", but ${[...new Set(degraded)].map((k) => labels[k] || k).join(', ')} conditions are no longer valid and fell back to defaults`, 'err')
     }
   }
 
@@ -922,7 +922,7 @@ function SessionPanel({ workspacesSvc }) {
       setSavedFilters((l) => l.filter((x) => String(x.id) !== String(id)))
       if (String(appliedSavedId) === String(id)) setAppliedSavedId('')
     } catch (e) {
-      showToast('删除已存筛选失败：' + String((e && e.message) || e), 'err')
+      showToast('Failed to delete saved filter: ' + String((e && e.message) || e), 'err')
     } finally {
       setMgrBusy(false)
     }
@@ -950,7 +950,7 @@ function SessionPanel({ workspacesSvc }) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(full)
-        showToast('已复制完整版本号 ' + full, 'ok')
+        showToast('Copied full version ' + full, 'ok')
         return
       }
       throw new Error('clipboard unavailable')
@@ -965,9 +965,9 @@ function SessionPanel({ workspacesSvc }) {
         const ok = document.execCommand('copy')
         document.body.removeChild(ta)
         if (!ok) throw new Error('execCommand failed')
-        showToast('已复制完整版本号 ' + full, 'ok')
+        showToast('Copied full version ' + full, 'ok')
       } catch (e2) {
-        showToast('复制失败，完整版本号：' + full, 'err')
+        showToast('Copy failed; full version: ' + full, 'err')
       }
     }
   }
@@ -995,8 +995,8 @@ function SessionPanel({ workspacesSvc }) {
         const ok = document.execCommand('copy')
         ta.remove()
         if (ok) markCopied()
-        else showToast('复制失败，完整 ID：' + id, 'err')
-      } catch (e) { showToast('复制失败，完整 ID：' + id, 'err') }
+        else showToast('Copy failed; full ID: ' + id, 'err')
+      } catch (e) { showToast('Copy failed; full ID: ' + id, 'err') }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(id).then(markCopied).catch(viaExecCommand)
@@ -1074,7 +1074,7 @@ function SessionPanel({ workspacesSvc }) {
       await postJSON('/archived-sessions/star/set', { sessionId: it.sessionId, starred: next })
     } catch (e) {
       setSessions((s) => s && s.map((x) => (x.sessionId === it.sessionId ? { ...x, starred: !next } : x)))
-      showToast('收藏失败：' + String((e && e.message) || e))
+      showToast('Failed to star: ' + String((e && e.message) || e))
     }
   }
 
@@ -1094,9 +1094,9 @@ function SessionPanel({ workspacesSvc }) {
       a.click()
       a.remove()
       URL.revokeObjectURL(url)
-      showToast('已导出 Markdown')
+      showToast('Exported Markdown')
     } catch (e) {
-      showToast('导出失败：' + String((e && e.message) || e))
+      showToast('Export failed: ' + String((e && e.message) || e))
     } finally {
       setMdBusy(null)
     }
@@ -1149,7 +1149,7 @@ function SessionPanel({ workspacesSvc }) {
   // 能力读取：优先 v3.5.2 规范键名，回退旧键名（旧 host / 缓存响应兼容）。
   const actionCapability = (name, legacy) => {
     const source = capabilities && capabilities.actions
-    return (source && (source[name] || (legacy && source[legacy]))) || { available: false, reason: '正在检查当前 DSH 的兼容能力…' }
+    return (source && (source[name] || (legacy && source[legacy]))) || { available: false, reason: 'Checking the current DSH capabilities…' }
   }
   const canPurge = actionCapability('physicalPurge', 'purge')
   const canMove = actionCapability('relocateSession', 'move')
@@ -1257,10 +1257,10 @@ function SessionPanel({ workspacesSvc }) {
         type="button"
         className="dsm-kids-toggle"
         aria-expanded={open}
-        title={(open ? '收起' : '展开') + ' ' + kids.length + ' 个子代理会话'}
+        title={(open ? 'Collapse' : 'Expand') + ' ' + kids.length + ' subagent sessions'}
         onClick={() => setOpenKids((s) => ({ ...s, [sessionId]: !s[sessionId] }))}
       >
-        {open ? '▾' : '▸'} {kids.length} 子代理
+        {open ? '▾' : '▸'} {kids.length} subagents
       </button>
     )
   }
@@ -1296,13 +1296,13 @@ function SessionPanel({ workspacesSvc }) {
     const li = lineage[String(sessionId)]
     if (!li || li.origin === 'subagent' || !li.parentSession) return null
     const parent = sessionsById.get(String(li.parentSession))
-    const label = parent && parent.title ? `分支于：${parent.title}` : `分支会话（来源：${shortId(li.parentSession)}）`
-    return <span className="dsm-branch-chip" title={label}>⑂ 分支</span>
+    const label = parent && parent.title ? `Branched from: ${parent.title}` : `Branched session (source: ${shortId(li.parentSession)})`
+    return <span className="dsm-branch-chip" title={label}>⑂ Branch</span>
   }
   const emptyBadge = (sessionId) => {
     const li = lineage[String(sessionId)]
     if (!li || !li.empty) return null
-    return <span className="dsm-empty-chip" title="无内容的空白会话">空白</span>
+    return <span className="dsm-empty-chip" title="Blank session with no content">Blank</span>
   }
 
   // T4 卡片标签 chips：分支/空白 chip 之后，每卡最多 3 个 +「+N」计数。
@@ -1318,8 +1318,8 @@ function SessionPanel({ workspacesSvc }) {
     const rest = names.slice(3)
     return (
       <>
-        {shown.map((n, i) => <span key={i} className="dsm-tagchip" title={'标签：' + n}>{n}</span>)}
-        {rest.length > 0 && <span className="dsm-tagchip dsm-tagchip-more" title={'另有标签：' + rest.join('、')}>+{rest.length}</span>}
+        {shown.map((n, i) => <span key={i} className="dsm-tagchip" title={'Tags: ' + n}>{n}</span>)}
+        {rest.length > 0 && <span className="dsm-tagchip dsm-tagchip-more" title={'Other tags: ' + rest.join(', ')}>+{rest.length}</span>}
       </>
     )
   }
@@ -1332,17 +1332,17 @@ function SessionPanel({ workspacesSvc }) {
         {kids.map((k) => (
           <div className="dsm-kid" key={k.sessionId}>
             <div className="dsm-kid-row">
-              <span className="dsm-kid-name" title={k.title || k.sessionId}>{k.title || '(无标题)'}</span>
-              <span className="dsm-kid-meta">{k.archived ? '已归档' : '活动'}{fmtDate(k.createdAt) ? ` · ${fmtDate(k.createdAt)}` : ''}</span>
+              <span className="dsm-kid-name" title={k.title || k.sessionId}>{k.title || '(untitled)'}</span>
+              <span className="dsm-kid-meta">{k.archived ? 'Archived' : 'Active'}{fmtDate(k.createdAt) ? ` · ${fmtDate(k.createdAt)}` : ''}</span>
               <span className="dsm-kid-acts">
-                <button type="button" className="archv-btn" disabled={busy !== null} title="切换到这个子代理会话（设置面板挡着会话区，关掉即可看到）" onClick={async () => {
+                <button type="button" className="archv-btn" disabled={busy !== null} title="Switch to this subagent session (the settings panel covers the session area; close it to see it)" onClick={async () => {
                   const name = k.title || (String(k.sessionId).slice(0, 8) + '…')
                   const res = await dsmOpenSessionById(k.sessionId, parentId)
                   const msg = openSubagentToast(res, name, 'panel')
                   showToast(msg.text, msg.kind)
-                }}>打开</button>
-                <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => act(k.archived ? 'restore' : 'archive', k)}>{k.archived ? '恢复' : '归档'}</button>
-                <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="移入回收站，可在回收站恢复" onClick={() => setDelTarget(k)}>删除</button>
+                }}>Open</button>
+                <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => act(k.archived ? 'restore' : 'archive', k)}>{k.archived ? 'Restore' : 'Archive'}</button>
+                <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="Move to Trash; you can restore it from Trash" onClick={() => setDelTarget(k)}>Delete</button>
               </span>
             </div>
             {(depth || 0) < 4 && renderKids(k.sessionId, (depth || 0) + 1)}
@@ -1365,10 +1365,10 @@ function SessionPanel({ workspacesSvc }) {
         type="button"
         className="dsm-kids-toggle"
         aria-expanded={open}
-        title={(open ? '收起 ' : '展开 ') + members.length + ' 个分支会话'}
+        title={(open ? 'Collapse ' : 'Expand ') + members.length + ' branch sessions'}
         onClick={() => toggleBranch(sessionId)}
       >
-        {open ? '▾' : '▸'} {members.length} 分支
+        {open ? '▾' : '▸'} {members.length} branches
       </button>
     )
   }
@@ -1376,25 +1376,25 @@ function SessionPanel({ workspacesSvc }) {
     const members = branchGroupsOf.get(String(rootId)) || []
     if (!members.length || !(openBranches[rootId] || branchHit(rootId))) return null
     return (
-      <div className="dsm-kids" aria-label="分支会话">
+      <div className="dsm-kids" aria-label="Branched session">
         {members.map((k) => (
           <div className="dsm-kid" key={k.sessionId}>
             <div className="dsm-kid-row">
-              <span className="dsm-kid-name" title={k.title || k.sessionId}>{k.title || '(无标题)'}</span>
+              <span className="dsm-kid-name" title={k.title || k.sessionId}>{k.title || '(untitled)'}</span>
               {branchBadge(k.sessionId)}
               {emptyBadge(k.sessionId)}
               {kidsBadge(k.sessionId)}
-              <span className="dsm-kid-meta">{k.archived ? '已归档' : '活动'}{fmtDate(k.createdAt) ? ` · ${fmtDate(k.createdAt)}` : ''}</span>
+              <span className="dsm-kid-meta">{k.archived ? 'Archived' : 'Active'}{fmtDate(k.createdAt) ? ` · ${fmtDate(k.createdAt)}` : ''}</span>
               <span className="dsm-kid-acts">
-                <button type="button" className="archv-btn" disabled={busy !== null} title="切换到这个分支会话（设置面板挡着会话区，关掉即可看到）" onClick={async () => {
+                <button type="button" className="archv-btn" disabled={busy !== null} title="Switch to this branched session (the settings panel covers the session area; close it to see it)" onClick={async () => {
                   const name = k.title || (String(k.sessionId).slice(0, 8) + '…')
                   const li = lineage[String(k.sessionId)]
                   const res = await dsmOpenSessionById(k.sessionId, (li && li.parentSession) || rootId)
                   const msg = openSubagentToast(res, name, 'panel')
                   showToast(msg.text, msg.kind)
-                }}>打开</button>
-                <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => act(k.archived ? 'restore' : 'archive', k)}>{k.archived ? '恢复' : '归档'}</button>
-                <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="移入回收站，可在回收站恢复" onClick={() => setDelTarget(k)}>删除</button>
+                }}>Open</button>
+                <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => act(k.archived ? 'restore' : 'archive', k)}>{k.archived ? 'Restore' : 'Archive'}</button>
+                <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="Move to Trash; you can restore it from Trash" onClick={() => setDelTarget(k)}>Delete</button>
               </span>
             </div>
             {renderKids(k.sessionId, 1)}
@@ -1423,7 +1423,7 @@ function SessionPanel({ workspacesSvc }) {
       .then(() => {
         setBusy(null)
         const n = it.title || it.sessionId
-        showToast(action === 'archive' ? `已归档「${n}」` : `已恢复「${n}」`)
+        showToast(action === 'archive' ? `Archived "${n}"` : `Restored "${n}"`)
         // 单条归档/恢复只是成员标记翻转：本地更新即可，不走整表 refresh
         //（refresh 会清空多选状态；host 侧缓存已把列表成本压到 stat 级别）。
         setSessions((s) => s && s.map((x) => (x.sessionId === it.sessionId ? { ...x, archived: action === 'archive' } : x)))
@@ -1439,7 +1439,7 @@ function SessionPanel({ workspacesSvc }) {
         setBusy(null)
         const n = delTarget.title || delTarget.sessionId
         const cascaded = Number((r && r.cascaded) || 0)
-        showToast(`已删除 ${n}${cascaded ? `（连同 ${cascaded} 个子代理会话）` : ''}（已移入回收站）`)
+        showToast(`Deleted ${n}${cascaded ? ` (with ${cascaded} subagent sessions)` : ''} (moved to Trash)`)
         const gone = new Set([String(delTarget.sessionId), ...((r && r.cascadedIds) || []).map(String)])
         setDelTarget(null)
         // 删除进入回收站：本地移除这些行（含被连带回收的子代理）+ 单刷回收站，
@@ -1460,7 +1460,7 @@ function SessionPanel({ workspacesSvc }) {
   const updateRetention = (days) => {
     setTrashBusy('__settings')
     postJSON('/archived-sessions/trash/settings', { retentionDays: Number(days) })
-      .then((r) => { setTrashBusy(null); setTrashSettings(r.settings); showToast('已更新自动清理策略') })
+      .then((r) => { setTrashBusy(null); setTrashSettings(r.settings); showToast('Auto-cleanup policy updated') })
       .catch((e) => { setTrashBusy(null); setError(String((e && e.message) || e)) })
   }
 
@@ -1469,9 +1469,9 @@ function SessionPanel({ workspacesSvc }) {
     postJSON('/archived-sessions/trash/verify', {})
       .then((r) => {
         setTrashBusy(null); setTrashCheck(r)
-        if (r.missing) showToast(`发现 ${r.missing} 条日志缺失`)
-        else if (r.unverified) showToast(`${r.unverified} 条日志位置由当前 Runtime 管理，无法直接核验`)
-        else showToast('回收站校验通过')
+        if (r.missing) showToast(`Found ${r.missing} missing log entries`)
+        else if (r.unverified) showToast(`${r.unverified} log locations are managed by the current runtime and cannot be verified directly`)
+        else showToast('Trash verification passed')
       })
       .catch((e) => { setTrashBusy(null); setError(String((e && e.message) || e)) })
   }
@@ -1499,7 +1499,7 @@ function SessionPanel({ workspacesSvc }) {
     if (aaBusy) return
     setAaBusy(true)
     postJSON('/archived-sessions/auto-archive/settings', patch)
-      .then((r) => { setAaBusy(false); applyAa(r); showToast('已更新自动归档策略') })
+      .then((r) => { setAaBusy(false); applyAa(r); showToast('Auto-archive policy updated') })
       .catch((e) => { setAaBusy(false); setError(String((e && e.message) || e)) })
   }
 
@@ -1511,8 +1511,8 @@ function SessionPanel({ workspacesSvc }) {
         setAaBusy(false)
         applyAa(r)
         const n = r.archived || 0
-        if (r.skipped === 'disabled') showToast('自动归档未启用')
-        else { showToast(`已自动归档 ${n} 个会话`); if (n > 0) refresh() }
+        if (r.skipped === 'disabled') showToast('Auto-archive is not enabled')
+        else { showToast(`Auto-archived ${n} sessions`); if (n > 0) refresh() }
       })
       .catch((e) => { setAaBusy(false); setError(String((e && e.message) || e)) })
   }
@@ -1525,8 +1525,8 @@ function SessionPanel({ workspacesSvc }) {
         setTrashBusy(null)
         // 子代理随父会话一起回来时如实说明，避免用户以为只恢复了一条。
         const cascaded = Number((r && r.cascaded) || 0)
-        const base = r && r.workspaceGone ? '已恢复会话（原工作区已删除，会话暂归「未分组」）' : '已恢复会话'
-        showToast(base + (cascaded ? `，连同 ${cascaded} 个子代理会话` : ''))
+        const base = r && r.workspaceGone ? 'Session restored (its original workspace was deleted, so it is now in "Ungrouped")' : 'Session restored'
+        showToast(base + (cascaded ? `, along with ${cascaded} subagent sessions` : ''))
         loadTrash()
         refresh()
       })
@@ -1536,7 +1536,7 @@ function SessionPanel({ workspacesSvc }) {
     if (trashBusy) return
     setTrashBusy(sid)
     postJSON('/archived-sessions/trash/purge', { sessionId: sid })
-      .then(() => { setTrashBusy(null); showToast('已彻底删除'); dsmMarkPurged([sid]); dsmLoadTrashIds(); loadTrash() })
+      .then(() => { setTrashBusy(null); showToast('Deleted permanently'); dsmMarkPurged([sid]); dsmLoadTrashIds(); loadTrash() })
       .catch((e) => { setTrashBusy(null); setError(String((e && e.message) || e)) })
   }
   const purgeAllTrash = () => {
@@ -1554,16 +1554,16 @@ function SessionPanel({ workspacesSvc }) {
         loadTrash()
         if (failed.length) {
           const first = failed[0]
-          setError(`清理完成 ${succeeded.length} 条，失败 ${failed.length} 条：${first.error || first.sessionId}`)
-        } else showToast('已清空回收站')
+          setError(`Cleaned up ${succeeded.length}, failed ${failed.length}: ${first.error || first.sessionId}`)
+        } else showToast('Trash emptied')
       })
       .catch((e) => { setTrashBusy(null); setError(String((e && e.message) || e)) })
   }
 
   const doMove = (it) => {
-    if (!canMove.available) { setError(canMove.reason || '当前环境不支持跨工作区移动'); return }
+    if (!canMove.available) { setError(canMove.reason || 'This environment does not support moving sessions between workspaces'); return }
     const targetPath = moveMode === 'new' ? newPath.trim() : wsPath(targetWs)
-    if (!targetPath) { setError('请选择已有工作区或输入新的目标目录路径'); return }
+    if (!targetPath) { setError('Select an existing workspace or enter a new target directory path'); return }
     setBusy(it.sessionId)
     setError(null)
     postActiveAware('/archived-sessions/move', { sessionId: it.sessionId, targetPath })
@@ -1575,12 +1575,12 @@ function SessionPanel({ workspacesSvc }) {
         // 会话被 DSH 占用（活跃会话 / 未关闭的会话）：服务端已登记排队，等它
         // 释放（session/disposed）或下次启动时自动完成。不要谎报"已移动"。
         if (r && r.queued) {
-          showToast(r.notes && r.notes.length ? r.notes.join(' ') : '会话正被 DSH 打开，已排队待移动。', 'err')
+          showToast(r.notes && r.notes.length ? r.notes.join(' ') : 'The session is open in DSH, so it has been queued for the move.', 'err')
           setRetry(null)
           refresh()
           return
         }
-        showToast(`已把「${it.title || it.sessionId}」移到 ${r.workspaceTitle || targetPath}`)
+        showToast(`Moved "${it.title || it.sessionId}" to ${r.workspaceTitle || targetPath}`)
         // 非致命提示（如源目录仍有旧代日志未自动清理）：错误样式 + 停留更久，
         // 让用户来得及读完再去决定怎么处理。
         if (Array.isArray(r.notes) && r.notes.length > 0) showToast(r.notes.join(' '), 'err')
@@ -1611,7 +1611,7 @@ function SessionPanel({ workspacesSvc }) {
         const n = (r && (r.archived || r.restored || r.deleted)) || selIds.length
         // 批量删默认也级联子代理：如实说明连带回收了多少，避免「数量对不上」。
         const cascaded = Number((r && r.cascaded) || 0)
-        showToast(`已处理 ${n} 个会话${cascaded ? `（连同 ${cascaded} 个子代理会话）` : ''}`)
+        showToast(`Processed ${n} sessions${cascaded ? ` (with ${cascaded} subagent sessions)` : ''}`)
         refresh()
       })
       .catch((e) => { setBusy(null); setConfirmBatch(false); setError(String((e && e.message) || e)) })
@@ -1622,9 +1622,9 @@ function SessionPanel({ workspacesSvc }) {
   const doBatchMove = (retryIds) => {
     const ids = (Array.isArray(retryIds) && retryIds.length) ? retryIds : selIds
     if (!ids.length || busy) return
-    if (!canMove.available) { setError(canMove.reason || '当前环境不支持跨工作区移动'); return }
+    if (!canMove.available) { setError(canMove.reason || 'This environment does not support moving sessions between workspaces'); return }
     const targetPath = moveMode === 'new' ? newPath.trim() : wsPath(targetWs)
-    if (!targetPath) { setError('请选择已有工作区或输入新的目标目录路径'); return }
+    if (!targetPath) { setError('Select an existing workspace or enter a new target directory path'); return }
     setBusy('__batch__')
     setError(null)
     setRetry(null)
@@ -1639,18 +1639,18 @@ function SessionPanel({ workspacesSvc }) {
         const queued = (r && Array.isArray(r.queued)) ? r.queued : []
         if (queued.length) {
           // 活跃/被占用的会话：服务端已排队，下次重启 DSH 时自动完成。
-          showToast(`${queued.length} 个会话已排队（正被 DSH 打开），重启 DSH 后自动完成；请先别打开它们。`, 'err')
+          showToast(`${queued.length} sessions are queued (open in DSH) and will move automatically after you restart DSH; please don't open them until then.`, 'err')
         }
         if (failed.length) {
           // 短 ID 列表 + 首个失败原因：长 UUID 全列出来不可读，原因只给第一条
           // （通常同批失败同因），完整原因仍可在控制台网络面板查到。
-          const firstReason = failed[0] && failed[0].error ? `，首个原因：${failed[0].error.split('\n')[0]}` : ''
-          setError(`已移动 ${moved} 个会话，${failed.length} 个失败（${failed.map((f) => shortId(f.sessionId)).join('、')}）${firstReason}`)
+          const firstReason = failed[0] && failed[0].error ? `, first reason: ${failed[0].error.split('\n')[0]}` : ''
+          setError(`Moved ${moved} sessions, ${failed.length} failed (${failed.map((f) => shortId(f.sessionId)).join(', ')})${firstReason}`)
           // 被 DSH 占用写权限的那几个：切走会话后重试仍有戏，只重投这几条。
           const busyIds = failed.filter((f) => f.code === BUSY_CODE).map((f) => f.sessionId)
           setRetry(busyIds.length ? { run: () => doBatchMove(busyIds) } : null)
         } else if (moved > 0) {
-          showToast(`已把 ${moved} 个会话移到 ${targetPath}`)
+          showToast(`Moved ${moved} sessions to ${targetPath}`)
           setRetry(null)
         } else {
           setRetry(null)
@@ -1666,7 +1666,7 @@ function SessionPanel({ workspacesSvc }) {
   }
 
   const openMoveFor = (it) => {
-    if (!canMove.available) { setError(canMove.reason || '当前环境不支持跨工作区移动'); return }
+    if (!canMove.available) { setError(canMove.reason || 'This environment does not support moving sessions between workspaces'); return }
     if (openMove === it.sessionId) { setOpenMove(null); return }
     setOpenTags(null)
     setTargetWs(workspaces.length ? (targetWs || workspaces[0].workspaceId) : '')
@@ -1715,15 +1715,15 @@ function SessionPanel({ workspacesSvc }) {
 
   const workspaceTag = (it) => {
     if (it.hasWorkspace && it.workspaceGone) {
-      return <span className="archv-wtag archv-wgone" title={(it.workspacePath || '') + '（原工作区已删除）'}>工作区已删 · {pathName(it.workspacePath) || '?'}</span>
+      return <span className="archv-wtag archv-wgone" title={(it.workspacePath || '') + '(original workspace deleted)'}>Workspace removed · {pathName(it.workspacePath) || '?'}</span>
     }
     const wName = it.workspaceTitle || pathName(it.workspacePath)
     if (wName) return <span className="archv-wtag" title={it.workspacePath || ''}>{wName}</span>
-    return <span className="archv-wtag">未分组</span>
+    return <span className="archv-wtag">Ungrouped</span>
   }
 
   const openTagsFor = (it) => {
-    if (!tagsReady) { showToast(tagsState === 'failed' ? '标签数据未能加载，暂时无法编辑标签；重新打开设置面板可重试' : '标签数据还在加载中，稍候再试', 'err'); return }
+    if (!tagsReady) { showToast(tagsState === 'failed' ? 'Tag data could not be loaded, so tags cannot be edited for now; reopen the settings panel to retry' : 'Tag data is still loading; try again shortly', 'err'); return }
     if (openTags === it.sessionId) { setOpenTags(null); return }
     setOpenMove(null)
     setCardTagName('')
@@ -1743,19 +1743,19 @@ function SessionPanel({ workspacesSvc }) {
   const rowMenu = (it) => {
     const items = it.archived
       ? [
-          ['restore', '恢复'],
-          ['move', openMove === it.sessionId ? '收起移动' : '移动'],
-          ['tags', '标签'],
-          ['details', openDetails === it.sessionId ? '收起详情' : '详情'],
-          ['delete', '删除'],
+          ['restore', 'Restore'],
+          ['move', openMove === it.sessionId ? 'Collapse move' : 'Move'],
+          ['tags', 'Tag'],
+          ['details', openDetails === it.sessionId ? 'Collapse details' : 'Details'],
+          ['delete', 'Delete'],
         ]
-      : [['archive', '归档'], ['move', '移动'], ['tags', openTags === it.sessionId ? '收起标签' : '标签'], ['details', '详情'], ['delete', '删除']]
+      : [['archive', 'Archive'], ['move', 'Move'], ['tags', openTags === it.sessionId ? 'Collapse tags' : 'Tag'], ['details', 'Details'], ['delete', 'Delete']]
     return (
       <div ref={openMenu === it.sessionId ? menuRef : null} className="more-wrap">
         <button
           type="button"
           className="more-btn"
-          aria-label="更多操作"
+          aria-label="More actions"
           aria-haspopup="true"
           aria-expanded={openMenu === it.sessionId}
           onClick={(e) => { e.stopPropagation(); setOpenMenu(openMenu === it.sessionId ? null : it.sessionId) }}
@@ -1784,23 +1784,23 @@ function SessionPanel({ workspacesSvc }) {
   }
 
   return (
-    <div className="archv" role="region" aria-label="会话管理">
+    <div className="archv" role="region" aria-label="Session manager">
       <style>{CSS}</style>
       <div className="archv-head">
-        <h2 className="archv-title">会话管理</h2>
+        <h2 className="archv-title">Session manager</h2>
         {capabilities && capabilities.buildStamp
           ? <span
               className="archv-stamp"
               role="button"
-              aria-label="复制完整版本号"
+              aria-label="Copy full version"
               title={capabilities.buildStamp}
               onClick={copyBuildStamp}
             >v{String(capabilities.buildStamp).split('+')[0]}</span>
           : null}
-        {sessions !== null && <span className="archv-count" title={groupByLineage ? '子代理会话折叠在父会话下，不计入此数' : undefined} aria-label={`${totalTopCount} 个会话`}>{totalTopCount}</span>}
+        {sessions !== null && <span className="archv-count" title={groupByLineage ? 'Subagent sessions are folded under their parent session and are not counted here' : undefined} aria-label={`${totalTopCount} sessions`}>{totalTopCount}</span>}
       </div>
       <p className="archv-sub">
-        统一管理全部会话：归档 / 恢复 / 移动到其他工作区 / 会话详情 / 批量操作，删除会先进入回收站，可在回收站内恢复或彻底清理。
+        Manage every session in one place: archive / restore / move to another workspace / session details / batch actions. Deletion goes to Trash first, where you can restore it or clean it up permanently.
       </p>
       {error && (
         <div className="archv-err" role="alert">
@@ -1808,32 +1808,32 @@ function SessionPanel({ workspacesSvc }) {
           <button
             type="button"
             className="archv-errretry"
-            title={retry ? '把刚才失败的操作原样再做一次（例如先切走被占用的会话后重试）' : '重新加载会话列表'}
+            title={retry ? 'Run the failed operation again exactly as before (for example, switch away from a busy session first, then retry)' : 'Reload the session list'}
             onClick={() => {
               const run = retry && retry.run
               setRetry(null)
               if (run) run(); else refresh()
             }}
-          >重试</button>
+          >Retry</button>
         </div>
       )}
       {sessions === null ? (
-        <div className="archv-skel" aria-label="加载中">
+        <div className="archv-skel" aria-label="Loading">
           {[0, 1, 2].map((i) => <div key={i} className="archv-skel-card" />)}
         </div>
       ) : (
         <>
           <div className={'sess-fwrap' + (moreOpen ? ' sess-fmore-open' : '') + (filter === 'starred' || filter === 'empty' || filter === 'trash' ? ' sess-fsec-on' : '')}>
-            <div className="sess-filter" role="tablist" aria-label="会话筛选">
-              <button type="button" role="tab" aria-selected={filter === 'all'} className={'sess-fbtn' + (filter === 'all' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('all'); clearSel(); setConfirmBatch(false) }}>全部 ({totalTopCount})</button>
-              <button type="button" role="tab" aria-selected={filter === 'active'} className={'sess-fbtn' + (filter === 'active' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('active'); clearSel(); setConfirmBatch(false) }}>活动 ({activeList.length})</button>
-              <button type="button" role="tab" aria-selected={filter === 'archived'} className={'sess-fbtn' + (filter === 'archived' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('archived'); clearSel(); setConfirmBatch(false) }}>已归档 ({archivedList.length})</button>
-              <span className="sess-fmore" role="tablist" aria-label="更多会话筛选">
-                <button type="button" role="tab" aria-selected={filter === 'starred'} className={'sess-fbtn' + (filter === 'starred' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('starred'); clearSel(); setConfirmBatch(false) }}>已收藏 ({starredList.length})</button>
-                <button type="button" role="tab" aria-selected={filter === 'empty'} className={'sess-fbtn' + (filter === 'empty' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('empty'); clearSel(); setConfirmBatch(false) }}>空白 ({emptyList.length})</button>
-                <button type="button" role="tab" aria-selected={filter === 'trash'} className={'sess-fbtn' + (filter === 'trash' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('trash'); clearSel(); setConfirmBatch(false) }}>回收站 ({trash.length})</button>
+            <div className="sess-filter" role="tablist" aria-label="Session filter">
+              <button type="button" role="tab" aria-selected={filter === 'all'} className={'sess-fbtn' + (filter === 'all' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('all'); clearSel(); setConfirmBatch(false) }}>All ({totalTopCount})</button>
+              <button type="button" role="tab" aria-selected={filter === 'active'} className={'sess-fbtn' + (filter === 'active' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('active'); clearSel(); setConfirmBatch(false) }}>Active ({activeList.length})</button>
+              <button type="button" role="tab" aria-selected={filter === 'archived'} className={'sess-fbtn' + (filter === 'archived' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('archived'); clearSel(); setConfirmBatch(false) }}>Archived ({archivedList.length})</button>
+              <span className="sess-fmore" role="tablist" aria-label="More session filters">
+                <button type="button" role="tab" aria-selected={filter === 'starred'} className={'sess-fbtn' + (filter === 'starred' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('starred'); clearSel(); setConfirmBatch(false) }}>Starred ({starredList.length})</button>
+                <button type="button" role="tab" aria-selected={filter === 'empty'} className={'sess-fbtn' + (filter === 'empty' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('empty'); clearSel(); setConfirmBatch(false) }}>Blank ({emptyList.length})</button>
+                <button type="button" role="tab" aria-selected={filter === 'trash'} className={'sess-fbtn' + (filter === 'trash' ? ' sess-fbtn-on' : '')} onClick={() => { setFilter('trash'); clearSel(); setConfirmBatch(false) }}>Trash ({trash.length})</button>
               </span>
-              <button type="button" className="sess-farrow" aria-expanded={moreOpen} aria-label={moreOpen ? '收起更多筛选' : '展开更多筛选'} title={moreOpen ? '收起更多筛选' : '展开更多筛选（已收藏 / 空白 / 回收站）'} onClick={() => setMoreOpen(!moreOpen)}>
+              <button type="button" className="sess-farrow" aria-expanded={moreOpen} aria-label={moreOpen ? 'Collapse more filters' : 'Expand more filters'} title={moreOpen ? 'Collapse more filters' : 'Expand more filters (Starred / Blank / Trash)'} onClick={() => setMoreOpen(!moreOpen)}>
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
               </button>
             </div>
@@ -1843,7 +1843,7 @@ function SessionPanel({ workspacesSvc }) {
           {/* 维护栏是面板级工具，与当前查看哪一组会话无关，故所有视图都显示。 */}
           <div className="maint-bar">
               <button type="button" className="archv-btn" aria-expanded={storageOpen} onClick={() => { const next = !storageOpen; setStorageOpen(next); if (next && (!storage || storageDirty.current) && !storageBusy) loadStorage() }}>
-                存储占用{storage ? ` · ${fmtBytes(storage.totalBytes) || '0 B'}` : ''}
+                Storage usage{storage ? ` · ${fmtBytes(storage.totalBytes) || '0 B'}` : ''}
               </button>
               {/* 标签管理：面板级低频工具（v3.7.x 从筛选行移入维护栏，存储占用右边）；不新增顶层视图 tab（UI 红线）。 */}
               <button
@@ -1851,26 +1851,26 @@ function SessionPanel({ workspacesSvc }) {
                 className="archv-btn"
                 aria-expanded={openTagMgr}
                 disabled={!tagsReady && !openTagMgr}
-                title={tagsReady ? '新建 / 重命名 / 合并 / 删除标签' : tagsBlockedTitle}
+                title={tagsReady ? 'Create / rename / merge / delete tags' : tagsBlockedTitle}
                 onClick={() => { setOpenTagMgr(!openTagMgr); setRenamingTagId(null) }}
-              >标签管理{tagsReady && tagDefs.length ? ` (${tagDefs.length})` : ''}</button>
+              >Tag management{tagsReady && tagDefs.length ? ` (${tagDefs.length})` : ''}</button>
               <button type="button" className={'archv-btn' + (aa.settings.inactiveDays ? ' archv-go' : '')} aria-expanded={aaOpen} onClick={() => setAaOpen(!aaOpen)}>
-                自动归档{aa.settings.inactiveDays ? `：${aa.settings.inactiveDays} 天未活跃` : '：未启用'}
+                Auto-archive{aa.settings.inactiveDays ? `: ${aa.settings.inactiveDays} days inactive` : ': not enabled'}
               </button>
-              {aa.lastRunAt ? <span className="maint-note">上次检查 {fmtDate(aa.lastRunAt)}，归档 {aa.lastArchivedCount} 个</span> : <span className="maint-note">尚未检查</span>}
+              {aa.lastRunAt ? <span className="maint-note">Last checked {fmtDate(aa.lastRunAt)}, archived {aa.lastArchivedCount}</span> : <span className="maint-note">Not checked yet</span>}
           </div>
 
           {/* T4 标签管理 sheet：照自动归档/待移动队列的 mv-sheet 先例。
               每行 = 名字 / 用量 / 重命名（内联输入）/ 并入 select + 确认 / 删除。
               删除确认文案含「只删标签，不会删除会话」红线（logic.tagDeleteConfirm）。 */}
           {openTagMgr && (
-            <div className="mv-sheet" aria-label="标签管理">
+            <div className="mv-sheet" aria-label="Tag management">
               <div className="mv-sheet-head">
-                <h3 className="mv-sheet-title">标签管理 · {tagDefs.length}</h3>
-                <button type="button" className="mv-sheet-close" aria-label="关闭" onClick={() => { setOpenTagMgr(false); setRenamingTagId(null) }}>×</button>
+                <h3 className="mv-sheet-title">Tag management · {tagDefs.length}</h3>
+                <button type="button" className="mv-sheet-close" aria-label="Close" onClick={() => { setOpenTagMgr(false); setRenamingTagId(null) }}>×</button>
               </div>
               <div className="mv-field">
-                <label className="mv-field-label" htmlFor="dsm-tag-new">新建标签</label>
+                <label className="mv-field-label" htmlFor="dsm-tag-new">New tag</label>
                 <div className="mv-browse-row">
                   <input
                     id="dsm-tag-new"
@@ -1878,15 +1878,15 @@ function SessionPanel({ workspacesSvc }) {
                     value={mgrTagName}
                     disabled={mgrBusy}
                     maxLength={24}
-                    placeholder="标签名（不能含斜杠，最长 24 字）"
+                    placeholder="Tag name (no slashes, up to 24 characters)"
                     onChange={(e) => setMgrTagName(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createTag() } }}
                   />
-                  <button type="button" className="archv-btn" disabled={mgrBusy || !mgrTagName.trim()} onClick={createTag}>新建</button>
+                  <button type="button" className="archv-btn" disabled={mgrBusy || !mgrTagName.trim()} onClick={createTag}>Create</button>
                 </div>
               </div>
               {tagDefs.length === 0 ? (
-                <div className="dtl-note">还没有标签。在上方输入名字即可创建；给会话贴标签也可以在会话卡片的「⋯ → 标签」里进行。</div>
+                <div className="dtl-note">No tags yet. Type a name above to create one; you can also tag a session from the session card's "⋯ → Tags".</div>
               ) : (
                 <div>
                   {tagDefs.map((t) => {
@@ -1901,14 +1901,14 @@ function SessionPanel({ workspacesSvc }) {
                               value={renameTagValue}
                               disabled={mgrBusy}
                               maxLength={24}
-                              aria-label={'重命名标签 ' + t.name}
+                              aria-label={'Rename tag ' + t.name}
                               autoFocus
                               onChange={(e) => setRenameTagValue(e.target.value)}
                               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitTagRename(t) } if (e.key === 'Escape') setRenamingTagId(null) }}
                             />
                             <span className="dsm-tag-acts">
-                              <button type="button" className="archv-btn archv-go" disabled={mgrBusy || !renameTagValue.trim()} onClick={() => commitTagRename(t)}>保存</button>
-                              <button type="button" className="archv-btn" disabled={mgrBusy} onClick={() => setRenamingTagId(null)}>取消</button>
+                              <button type="button" className="archv-btn archv-go" disabled={mgrBusy || !renameTagValue.trim()} onClick={() => commitTagRename(t)}>Save</button>
+                              <button type="button" className="archv-btn" disabled={mgrBusy} onClick={() => setRenamingTagId(null)}>Cancel</button>
                             </span>
                           </>
                         ) : (
@@ -1916,23 +1916,23 @@ function SessionPanel({ workspacesSvc }) {
                             <span className="dsm-tag-name" title={t.name}>{t.name}</span>
                             <span className="maint-note">{tagUsage[String(t.id)] || 0} 个会话</span>
                             <span className="dsm-tag-acts">
-                              <button type="button" className="archv-btn" disabled={mgrBusy || renamingTagId !== null} title="重命名这个标签" onClick={() => { setRenamingTagId(String(t.id)); setRenameTagValue(t.name) }}>重命名</button>
+                              <button type="button" className="archv-btn" disabled={mgrBusy || renamingTagId !== null} title="Rename this tag" onClick={() => { setRenamingTagId(String(t.id)); setRenameTagValue(t.name) }}>Rename</button>
                               {others.length > 0 && (
                                 <>
                                   <select
-                                    aria-label={'把标签「' + t.name + '」并入'}
+                                    aria-label={'Merge tag "' + t.name + '" into'}
                                     value={mergeTarget[String(t.id)] || ''}
                                     disabled={mgrBusy}
-                                    title="把这个标签的所有会话并入另一个标签（并入后本标签删除）"
+                                    title="Merge all sessions of this tag into another tag (this tag is deleted after merging)"
                                     onChange={(e) => setMergeTarget((m) => Object.assign({}, m, { [String(t.id)]: e.target.value }))}
                                   >
-                                    <option value="">并入…</option>
+                                    <option value="">Merge…</option>
                                     {others.map((o) => <option key={String(o.id)} value={String(o.id)}>{o.name}</option>)}
                                   </select>
-                                  <button type="button" className="archv-btn" disabled={mgrBusy || !mergeTarget[String(t.id)]} title={mergeTarget[String(t.id)] ? '确认并入所选标签' : '先在左侧选择并入的目标标签'} onClick={() => mergeTag(t)}>确认</button>
+                                  <button type="button" className="archv-btn" disabled={mgrBusy || !mergeTarget[String(t.id)]} title={mergeTarget[String(t.id)] ? 'Confirm merging into the selected tag' : 'First select the target tag on the left'} onClick={() => mergeTag(t)}>Confirm</button>
                                 </>
                               )}
-                              <button type="button" className="archv-btn archv-del" disabled={mgrBusy} title="删除标签（只删标签，不会删除会话）" onClick={() => deleteTag(t)}>删除</button>
+                              <button type="button" className="archv-btn archv-del" disabled={mgrBusy} title="Delete tag (only the tag is deleted; sessions are not touched)" onClick={() => deleteTag(t)}>Delete</button>
                             </span>
                           </>
                         )}
@@ -1941,154 +1941,154 @@ function SessionPanel({ workspacesSvc }) {
                   })}
                 </div>
               )}
-              <div className="dtl-note">标签是会话的自定义标记：新建、重命名、合并、删除都只改标记本身，不会删除或移动任何会话。单个会话的标签数量与标签总数都有服务端上限，超限时会提示并自动回退本地改动。</div>
+              <div className="dtl-note">Tags are custom markers on sessions: creating, renaming, merging and deleting only change the markers themselves — no session is ever deleted or moved. Both the number of tags per session and the total number of tags have server-side limits; when exceeded, a message is shown and local changes are rolled back automatically.</div>
             </div>
           )}
           {pendingQueue.length > 0 && (
-            <div className="mv-sheet" aria-label="待移动队列">
+            <div className="mv-sheet" aria-label="Pending moves">
               <div className="mv-sheet-head">
-                <h3 className="mv-sheet-title">待移动队列 · {pendingQueue.length}</h3>
+                <h3 className="mv-sheet-title">Pending moves · {pendingQueue.length}</h3>
               </div>
-              <div className="dtl-note">这些会话正被 DSH 打开着，官方只在进程退出时释放写权限；释放后插件会自动完成移动，也可重启 DSH 让它在启动头几秒抢先补跑。</div>
+              <div className="dtl-note">These sessions are currently open by DSH, and upstream only releases the write lock when the process exits; once released, the plugin completes the move automatically, or you can restart DSH so it catches up in the first few seconds after startup.</div>
               {pendingQueue.map((q) => (
                 <div key={String(q.sessionId)} className="dsm-kid-row">
-                  <span className="dsm-kid-name" title={`${q.sessionId} → ${q.targetPath || ''}`}>{shortId(q.sessionId)}… → {pathTail(q.targetPath) || '目标工作区'}</span>
+                  <span className="dsm-kid-name" title={`${q.sessionId} → ${q.targetPath || ''}`}>{shortId(q.sessionId)}… → {pathTail(q.targetPath) || 'Target workspace'}</span>
                   <span className="dsm-kid-acts">
-                    {Number.isSafeInteger(q.attempts) && q.attempts > 0 ? <span className="maint-note">已失败 {q.attempts} 次</span> : null}
-                    <button type="button" className="archv-btn" onClick={() => cancelQueuedMove(q.sessionId)}>取消</button>
+                    {Number.isSafeInteger(q.attempts) && q.attempts > 0 ? <span className="maint-note">Failed {q.attempts} 次</span> : null}
+                    <button type="button" className="archv-btn" onClick={() => cancelQueuedMove(q.sessionId)}>Cancel</button>
                   </span>
                 </div>
               ))}
             </div>
           )}
           {aaOpen && (
-            <div className="mv-sheet" aria-label="自动归档设置">
+            <div className="mv-sheet" aria-label="Auto-archive settings">
               <div className="mv-sheet-head">
-                <h3 className="mv-sheet-title">自动归档</h3>
-                <button type="button" className="mv-sheet-close" aria-label="关闭" onClick={() => setAaOpen(false)}>×</button>
+                <h3 className="mv-sheet-title">Auto-archive</h3>
+                <button type="button" className="mv-sheet-close" aria-label="Close" onClick={() => setAaOpen(false)}>×</button>
               </div>
               <div className="mv-field">
-                <label className="mv-field-label" htmlFor="dsm-aa-days">将多久未活跃的会话自动归档</label>
+                <label className="mv-field-label" htmlFor="dsm-aa-days">Automatically archive sessions inactive for</label>
                 <select id="dsm-aa-days" value={aa.settings.inactiveDays} disabled={aaBusy} onChange={(e) => updateAutoArchive({ inactiveDays: Number(e.target.value) })}>
-                  <option value="0">不自动归档</option>
-                  <option value="30">30 天未活跃</option>
-                  <option value="60">60 天未活跃</option>
-                  <option value="90">90 天未活跃</option>
+                  <option value="0">Never auto-archive</option>
+                  <option value="30">Inactive for 30 days</option>
+                  <option value="60">Inactive for 60 days</option>
+                  <option value="90">Inactive for 90 days</option>
                 </select>
               </div>
               <label className="aa-check">
                 <input type="checkbox" checked={aa.settings.skipStarred !== false} disabled={aaBusy} onChange={(e) => updateAutoArchive({ skipStarred: e.target.checked })} />
-                跳过已收藏的会话
+                Skip starred sessions
               </label>
               <div className="mv-foot">
-                <button type="button" className="archv-btn" disabled={aaBusy || !aa.settings.inactiveDays} onClick={runAutoArchive}>{aaBusy ? '检查中…' : '立即检查'}</button>
+                <button type="button" className="archv-btn" disabled={aaBusy || !aa.settings.inactiveDays} onClick={runAutoArchive}>{aaBusy ? 'Checking…' : 'Check now'}</button>
               </div>
               <div className="dtl-note">
-                自动归档只是把会话收进「已归档」，不删除任何数据，随时可恢复。当前正在使用的会话永远不会被自动归档。检查在打开本面板时触发，每天最多一次。
+                Auto-archive only files sessions into "Archived"; it deletes no data and can be undone at any time. The session you are currently using is never auto-archived. The check runs when this panel is opened, at most once a day.
               </div>
             </div>
           )}
           {storageOpen && (
-            <div className="mv-sheet" aria-label="存储占用">
+            <div className="mv-sheet" aria-label="Storage usage">
               <div className="mv-sheet-head">
-                <h3 className="mv-sheet-title">存储占用</h3>
+                <h3 className="mv-sheet-title">Storage usage</h3>
                 <div className="mv-sheet-actions">
-                  <button type="button" className="archv-btn" disabled={storageBusy} onClick={loadStorage}>{storageBusy ? '统计中…' : '重新统计'}</button>
-                  <button type="button" className="mv-sheet-close" aria-label="关闭" onClick={() => setStorageOpen(false)}>×</button>
+                  <button type="button" className="archv-btn" disabled={storageBusy} onClick={loadStorage}>{storageBusy ? 'Calculating…' : 'Recalculate'}</button>
+                  <button type="button" className="mv-sheet-close" aria-label="Close" onClick={() => setStorageOpen(false)}>×</button>
                 </div>
               </div>
               {storageError ? (
                 <div className="archv-err" role="alert">
                   <span>{storageError}</span>
-                  <button type="button" className="archv-errretry" onClick={loadStorage}>重试</button>
+                  <button type="button" className="archv-errretry" onClick={loadStorage}>Retry</button>
                 </div>
               ) : !storage ? (
-                <div className="archv-empty">统计中…</div>
+                <div className="archv-empty">Calculating…</div>
               ) : storage.sessionCount === 0 ? (
-                <div className="archv-empty">暂无会话，没有可统计的存储占用。</div>
+                <div className="archv-empty">No sessions yet, so there is no storage usage to calculate.</div>
               ) : (
                 <>
                   <div className="dsm-storage-sum">
-                    共 {fmtBytes(storage.totalBytes) || '0 B'} · {storage.sessionCount} 个会话{storage.unknownSessions ? ` · ${storage.unknownSessions} 个大小未知` : ''}
+                    Total {fmtBytes(storage.totalBytes) || '0 B'} · {storage.sessionCount} sessions{storage.unknownSessions ? ` · ${storage.unknownSessions} with unknown size` : ''}
                   </div>
                   <div className="dsm-storage-list">
                     {storage.workspaces.map((w) => (
                       <div className="dsm-storage-row" key={w.key}>
-                        <span className="dsm-storage-name" title={w.path || '未分组'}>{w.title || (w.path ? pathName(w.path) : '未分组')}</span>
+                        <span className="dsm-storage-name" title={w.path || 'Ungrouped'}>{w.title || (w.path ? pathName(w.path) : 'Ungrouped')}</span>
                         <span className="dsm-storage-bar" aria-hidden="true"><span className="dsm-storage-fill" style={{ width: `${Math.round((w.share || 0) * 100)}%` }} /></span>
                         <span className="dsm-storage-size">{fmtBytes(w.bytes) || '—'}</span>
-                        <span className="dsm-storage-count">{w.sessions} 个</span>
+                        <span className="dsm-storage-count">{w.sessions}</span>
                       </div>
                     ))}
                   </div>
                   {storage.top.length > 0 && (
                     <div className="dtl-sec">
-                      <div className="dtl-sec-t">占用最大的会话</div>
+                      <div className="dtl-sec-t">Largest sessions</div>
                       <div className="dsm-storage-list">
                         {storage.top.map((s) => (
                           <div className="dsm-storage-row" key={s.sessionId}>
                             <span className="dsm-storage-name" title={s.sessionId}>{s.title || s.sessionId}</span>
                             <span className="dsm-storage-size">{fmtBytes(s.sizeBytes) || '—'}</span>
-                            <span className="dsm-storage-count">{s.workspaceTitle || (s.workspacePath ? pathName(s.workspacePath) : '未分组')}</span>
+                            <span className="dsm-storage-count">{s.workspaceTitle || (s.workspacePath ? pathName(s.workspacePath) : 'Ungrouped')}</span>
                           </div>
                         ))}
                       </div>
                     </div>
                   )}
-                  <div className="dtl-note">统计的是会话日志文件的磁盘占用（压缩后的实际大小），只读，不修改任何数据。</div>
+                  <div className="dtl-note">This measures the disk usage of session log files (actual compressed size); it is read-only and modifies no data.</div>
                 </>
               )}
             </div>
           )}
           {showSessionList && (
             <>
-              <div className="sess-tools sess-tools-5" aria-label="查找和整理会话">
+              <div className="sess-tools sess-tools-5" aria-label="Find and organize sessions">
                 <div className="sess-field">
-                  <label htmlFor="dsm-search">搜索会话</label>
-                  <input id="dsm-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="标题、会话 ID 或工作区" />
+                  <label htmlFor="dsm-search">Search sessions</label>
+                  <input id="dsm-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Title, session ID or workspace" />
                 </div>
                 <div className="sess-field">
-                  <label htmlFor="dsm-workspace-filter">工作区</label>
+                  <label htmlFor="dsm-workspace-filter">Workspace</label>
                   <select id="dsm-workspace-filter" value={workspaceFilter} onChange={(e) => setWorkspaceFilter(e.target.value)}>
-                    <option value="all">全部工作区</option>
+                    <option value="all">All workspaces</option>
                     {/* issue #29：两项「非路径」口径。顺序按面板 chip 的语义排：
                         完全没有路径 = 未分组；有路径但已不在注册表 = 工作区已删。 */}
-                    <option value={WS_UNGROUPED}>未分组</option>
-                    <option value={WS_GONE}>工作区已删</option>
+                    <option value={WS_UNGROUPED}>Ungrouped</option>
+                    <option value={WS_GONE}>Workspace removed</option>
                     {workspaces.map((w) => <option key={w.workspaceId} value={w.path}>{w.title}</option>)}
                     {/* 已存筛选可能指向已删除的工作区：补一个兜底 option，select 永不显示空白。
                         两个哨兵不是路径，不能走这条兜底（否则会渲染成「已删工作区 · ?」）。 */}
                     {workspaceFilter !== 'all' && workspaceFilter !== WS_UNGROUPED && workspaceFilter !== WS_GONE && !workspaces.some((w) => w.path === workspaceFilter) && (
-                      <option value={workspaceFilter}>已删工作区 · {pathName(workspaceFilter) || '?'}</option>
+                      <option value={workspaceFilter}>Removed workspace · {pathName(workspaceFilter) || '?'}</option>
                     )}
                   </select>
                 </div>
                 <div className="sess-field">
                   {/* T4 标签筛选（单选）。v1 明确不做多选 AND：见 logic.applyTagFilter 注释。 */}
-                  <label htmlFor="dsm-tag-filter">标签</label>
+                  <label htmlFor="dsm-tag-filter">Tags</label>
                   <select
                     id="dsm-tag-filter"
                     value={tagFilter}
                     disabled={!tagsReady}
-                    title={!tagsReady ? tagsBlockedTitle : tagFilter ? '当前按「' + (tagMap.get(tagFilter) || '所选标签') + '」筛选；多选组合可用「保存当前筛选」固化' : '按标签筛选（单选）'}
+                    title={!tagsReady ? tagsBlockedTitle : tagFilter ? 'Currently filtered by "' + (tagMap.get(tagFilter) || 'Selected tags') + '"; use "Save current filter" to pin a multi-select combination' : 'Filter by tag (single select)'}
                     onChange={(e) => setTagFilter(e.target.value)}
                   >
-                    <option value="">全部标签</option>
+                    <option value="">All tags</option>
                     {tagDefs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    {tagFilter && !tagMap.has(tagFilter) && <option value={tagFilter}>（已删标签）</option>}
+                    {tagFilter && !tagMap.has(tagFilter) && <option value={tagFilter}>(deleted tag)</option>}
                   </select>
                 </div>
                 <div className="sess-field">
-                  <label htmlFor="dsm-sort">排序</label>
+                  <label htmlFor="dsm-sort">Sort</label>
                   <select id="dsm-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                    <option value="newest">最新创建</option><option value="oldest">最早创建</option><option value="title">标题 A–Z</option>
+                    <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option>
                   </select>
                 </div>
                 <div className="sess-field">
-                  <label htmlFor="dsm-group">分组</label>
-                  <select id="dsm-group" value={groupByLineage ? 'lineage' : 'flat'} onChange={(e) => setGroupByLineage(e.target.value === 'lineage')} title="血缘分组：子代理折叠、分支聚拢成组；平铺：与 DSH 原生一致，全部并列">
-                    <option value="lineage">血缘（折叠）</option>
-                    <option value="flat">平铺（并列）</option>
+                  <label htmlFor="dsm-group">Group</label>
+                  <select id="dsm-group" value={groupByLineage ? 'lineage' : 'flat'} onChange={(e) => setGroupByLineage(e.target.value === 'lineage')} title="Lineage grouping: subagents folded, branches gathered into groups; Flat: same as DSH native, all listed side by side">
+                    <option value="lineage">Lineage (folded)</option>
+                    <option value="flat">Flat (side by side)</option>
                   </select>
                 </div>
               </div>
@@ -2097,12 +2097,12 @@ function SessionPanel({ workspacesSvc }) {
                     出现在同一句里；没有折叠时维持「显示 N 个，共 M 个」。
                     role=status 移到这句正文上，右侧保存控件组不进播报区。 */}
                 <span className="sess-results-main" role="status">
-                  显示 {topList.length - syntheticCount} 个会话
+                  Showing {topList.length - syntheticCount} sessions
                   {foldedCount || branchFolded
-                    ? `，另有 ${[foldedCount ? `${foldedCount} 个子代理折叠在父会话下` : '', branchFolded ? `${branchFolded} 个分支聚成 ${branchGroupCount} 组` : ''].filter(Boolean).join('、')}`
+                    ? `, plus ${[foldedCount ? `${foldedCount} subagents folded under their parent` : '', branchFolded ? `${branchFolded} branches in ${branchGroupCount} groups` : ''].filter(Boolean).join(', ')}`
                     : query || workspaceFilter !== 'all' || tagFilter
-                      ? `，共 ${filter === 'archived' ? archivedList.length : filter === 'active' ? activeList.length : filter === 'starred' ? starredList.length : filter === 'empty' ? emptyList.length : totalTopCount} 个`
-                      : (topList.length !== list.length ? `，共 ${list.length} 个` : '')}
+                      ? `, ${filter === 'archived' ? archivedList.length : filter === 'active' ? activeList.length : filter === 'starred' ? starredList.length : filter === 'empty' ? emptyList.length : totalTopCount} total`
+                      : (topList.length !== list.length ? `, ${list.length} total` : '')}
                 </span>
                 {/* T4：计数行右侧的保存筛选控件组。保存 = 抓 {view,workspace,
                     sort,tag} 快照（logic.filterSnapshotOf）落盘；已存下拉
@@ -2115,32 +2115,32 @@ function SessionPanel({ workspacesSvc }) {
                         type="text"
                         value={saveFilterName}
                         maxLength={40}
-                        placeholder="筛选名称"
-                        aria-label="为当前筛选命名"
+                        placeholder="Filter name"
+                        aria-label="Name the current filter"
                         autoFocus
                         disabled={mgrBusy}
                         onChange={(e) => setSaveFilterName(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveCurrentFilter() } if (e.key === 'Escape') { setSaveFilterOpen(false); setSaveFilterName('') } }}
                       />
-                      <button type="button" className="archv-btn archv-go" disabled={mgrBusy || !saveFilterName.trim()} onClick={saveCurrentFilter}>保存</button>
-                      <button type="button" className="archv-btn" disabled={mgrBusy} onClick={() => { setSaveFilterOpen(false); setSaveFilterName('') }}>取消</button>
+                      <button type="button" className="archv-btn archv-go" disabled={mgrBusy || !saveFilterName.trim()} onClick={saveCurrentFilter}>Save</button>
+                      <button type="button" className="archv-btn" disabled={mgrBusy} onClick={() => { setSaveFilterOpen(false); setSaveFilterName('') }}>Cancel</button>
                     </>
                   ) : (
                     <button
                       type="button"
                       className="archv-btn"
-                      title="把当前视图 / 工作区 / 标签 / 排序存为一个可复用的筛选"
+                      title="Save the current view / workspace / tags / sort as a reusable filter"
                       onClick={() => { setSaveFilterOpen(true); setSaveFilterName('') }}
-                    >保存当前筛选</button>
+                    >Save current filter</button>
                   )}
                   <select
-                    aria-label="已存筛选"
+                    aria-label="Saved filters"
                     value={savedFilters.some((f) => String(f.id) === appliedSavedId) ? appliedSavedId : ''}
                     disabled={!savedFilters.length || mgrBusy}
-                    title={!savedFilters.length ? '还没有已存筛选；点左侧「保存当前筛选」创建' : '选择一个已存筛选并立即应用；选中后右侧可删除'}
+                    title={!savedFilters.length ? 'No saved filters yet; click "Save current filter" on the left to create one' : 'Select a saved filter to apply it immediately; once selected, it can be deleted on the right'}
                     onChange={(e) => applySavedFilter(e.target.value)}
                   >
-                    <option value="">{savedFilters.length ? '已存筛选…' : '无已存筛选'}</option>
+                    <option value="">{savedFilters.length ? 'Saved filters…' : 'No saved filters'}</option>
                     {savedFilters.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                   </select>
                   {appliedSavedId && (
@@ -2148,9 +2148,9 @@ function SessionPanel({ workspacesSvc }) {
                       type="button"
                       className="archv-btn archv-del"
                       disabled={mgrBusy}
-                      title={'删除已存筛选「' + ((savedFilters.find((f) => String(f.id) === appliedSavedId) || {}).name || appliedSavedId) + '」（只删这条保存的筛选，不动会话）'}
+                      title={'Delete saved filter "' + ((savedFilters.find((f) => String(f.id) === appliedSavedId) || {}).name || appliedSavedId) + '" (only this saved filter is deleted; sessions are not touched)'}
                       onClick={() => deleteSavedFilter(appliedSavedId)}
-                    >删除</button>
+                    >Delete</button>
                   )}
                 </span>
               </div>
@@ -2159,23 +2159,23 @@ function SessionPanel({ workspacesSvc }) {
 
           {showSessionList && (topList.length > 0 || orphanSubagents.length > 0) && (
             <div className={'sess-batch' + (selIds.length > 0 ? ' sess-batch-pin' : '')}>
-              <span className="sess-btntext">{selIds.length ? `已选 ${selIds.length} 项` : (filter === 'archived' ? `共 ${archivedList.length} 个归档会话` : filter === 'starred' ? `共 ${starredList.length} 个收藏会话` : `共 ${totalTopCount} 个会话（活动 ${activeList.length} / 已归档 ${archivedList.length}）`)}</span>
+              <span className="sess-btntext">{selIds.length ? `${selIds.length} selected` : (filter === 'archived' ? `${archivedList.length} archived sessions` : filter === 'starred' ? `${starredList.length} starred sessions` : `${totalTopCount} sessions (${activeList.length} active / ${archivedList.length} archived)`)}</span>
               {/* issue #18 第 3 条：全选只覆盖当前列表里能单独勾选的行；折叠中的
                   子代理 / 分支成员与合成头不参与，避免「选中了看不见的东西」。 */}
-              <button type="button" className="archv-btn" disabled={topList.length === 0} title={groupByLineage ? '选中当前列表的会话行（折叠中的子代理与分支成员不会被选中）' : undefined} onClick={selectAll}>全选</button>
+              <button type="button" className="archv-btn" disabled={topList.length === 0} title={groupByLineage ? 'Select the session rows in the current list (subagents and branch members that are folded are not selected)' : undefined} onClick={selectAll}>Select all</button>
               {selIds.length > 0 && (
                 <>
                   {filter === 'archived' && (
-                    <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => doBatch('restore-many')}>恢复所选</button>
+                    <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => doBatch('restore-many')}>Restore selected</button>
                   )}
                   {filter !== 'archived' && (
-                    <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => doBatch('archive-many')}>归档所选</button>
+                    <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => doBatch('archive-many')}>Archive selected</button>
                   )}
                   {/* issue #18 复访：批量删除（移入回收站）原先只挂在「已归档」
                       视图下，全部 / 活动 / 已收藏 / 空白视图多选后没有任何删除
                       入口，与单条会话的「… → 移到回收站」不一致。各会话视图都给，
                       回收站视图本身不走这个列表（showSessionList 已排除）。 */}
-                  <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="移入回收站，可在回收站恢复" onClick={() => doBatch('delete-many')}>{confirmBatch ? '确认删除所选?' : '删除所选'}</button>
+                  <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="Move to Trash; you can restore it from Trash" onClick={() => doBatch('delete-many')}>{confirmBatch ? 'Delete selected?' : 'Delete selected'}</button>
                   {canMove.available && (
                     <button
                       type="button"
@@ -2184,27 +2184,27 @@ function SessionPanel({ workspacesSvc }) {
                       aria-expanded={batchMoveOpen}
                       onClick={() => setBatchMoveOpen(!batchMoveOpen)}
                     >
-                      移动所选…
+                      Move selected…
                     </button>
                   )}
-                  <button type="button" className="archv-btn" onClick={clearSel}>取消选择</button>
+                  <button type="button" className="archv-btn" onClick={clearSel}>Clear selection</button>
                 </>
               )}
               {selIds.length > 0 && batchMoveOpen && canMove.available && (
-                <div className="mv-sheet" role="region" aria-label="批量移动到工作区">
+                <div className="mv-sheet" role="region" aria-label="Batch move to workspace">
                   <div className="mv-sheet-head">
-                    <h3 className="mv-sheet-title">批量移动 {selIds.length} 个会话</h3>
-                    <button type="button" className="mv-sheet-close" aria-label="关闭" onClick={() => setBatchMoveOpen(false)}>×</button>
+                    <h3 className="mv-sheet-title">Batch move {selIds.length} 个会话</h3>
+                    <button type="button" className="mv-sheet-close" aria-label="Close" onClick={() => setBatchMoveOpen(false)}>×</button>
                   </div>
                   <div className="mv-seg" role="tablist">
-                    <button type="button" role="tab" aria-selected={moveMode === 'existing'} className={'mv-segbtn' + (moveMode === 'existing' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('existing')}>已有工作区</button>
-                    <button type="button" role="tab" aria-selected={moveMode === 'new'} className={'mv-segbtn' + (moveMode === 'new' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('new')}>新建目录</button>
+                    <button type="button" role="tab" aria-selected={moveMode === 'existing'} className={'mv-segbtn' + (moveMode === 'existing' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('existing')}>Existing workspace</button>
+                    <button type="button" role="tab" aria-selected={moveMode === 'new'} className={'mv-segbtn' + (moveMode === 'new' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('new')}>New directory</button>
                   </div>
                   {moveMode === 'existing' ? (
                     <div className="mv-field">
-                      <label className="mv-field-label" htmlFor="mv-batch-ws">目标工作区</label>
+                      <label className="mv-field-label" htmlFor="mv-batch-ws">Target workspace</label>
                       <select id="mv-batch-ws" value={targetWs} onChange={(e) => setTargetWs(e.target.value)}>
-                        {workspaces.length === 0 && <option value="">（暂无工作区）</option>}
+                        {workspaces.length === 0 && <option value="">(no workspaces yet)</option>}
                         {workspaces.map((w) => (
                           <option key={w.workspaceId} value={w.workspaceId}>{w.title} · {w.path}</option>
                         ))}
@@ -2212,31 +2212,31 @@ function SessionPanel({ workspacesSvc }) {
                     </div>
                   ) : (
                     <div className="mv-field">
-                      <label className="mv-field-label" htmlFor="mv-batch-path">新工作区目录路径</label>
+                      <label className="mv-field-label" htmlFor="mv-batch-path">New workspace directory path</label>
                       <div className="mv-browse-row">
                         <input
                           id="mv-batch-path"
                           type="text"
                           value={newPath}
                           onChange={(e) => setNewPath(e.target.value)}
-                          placeholder="例如 /Users/you/Projects/demo 或 ~/demo"
+                          placeholder="e.g. /Users/you/Projects/demo or ~/demo"
                         />
                         <button
                           type="button"
                           className="archv-btn"
                           onClick={pickDirectory}
                           disabled={busy !== null || picking || !workspacesSvc}
-                          title={!workspacesSvc ? '当前运行环境不支持系统目录选择' : '打开系统目录选择窗口'}
+                          title={!workspacesSvc ? 'The current runtime does not support the system directory picker' : 'Open the system directory picker'}
                         >
-                          {picking ? '选择中…' : '浏览…'}
+                          {picking ? 'Selecting…' : 'Browse…'}
                         </button>
                       </div>
                     </div>
                   )}
                   <div className="mv-foot">
-                    <button type="button" className="archv-btn" onClick={() => setBatchMoveOpen(false)}>取消</button>
+                    <button type="button" className="archv-btn" onClick={() => setBatchMoveOpen(false)}>Cancel</button>
                     <button type="button" className="archv-btn archv-go" disabled={busy !== null} onClick={() => doBatchMove()}>
-                      {busy === '__batch__' && <span className="archv-spin" aria-hidden="true" />}确认移动
+                      {busy === '__batch__' && <span className="archv-spin" aria-hidden="true" />}Confirm move
                     </button>
                   </div>
                 </div>
@@ -2245,7 +2245,7 @@ function SessionPanel({ workspacesSvc }) {
           )}
 
           {showSessionList && topList.length === 0 && orphanSubagents.length === 0 ? (
-            <div className="archv-empty">{query || workspaceFilter !== 'all' || tagFilter ? '没有匹配的会话。请调整搜索词、标签或工作区筛选。' : filter === 'archived' ? '目前没有归档会话。在“全部”里选中会话点“归档”即可收纳进来。' : filter === 'active' ? '目前没有活动会话。' : filter === 'starred' ? '还没有收藏的会话。点击会话左侧的星标即可收藏。' : filter === 'empty' ? '没有空白会话。新开会话还没产生内容时会归到这里，侧栏会自动隐藏它们。' : '暂无可管理的会话。'}</div>
+            <div className="archv-empty">{query || workspaceFilter !== 'all' || tagFilter ? 'No matching sessions. Try adjusting the search terms, tags or workspace filter.' : filter === 'archived' ? 'There are no archived sessions yet. Select sessions under "All" and click "Archive" to file them here.' : filter === 'active' ? 'There are no active sessions right now.' : filter === 'starred' ? 'No starred sessions yet. Click the star to the left of a session to star it.' : filter === 'empty' ? 'No blank sessions. A new session that has not produced content yet lands here, and the sidebar hides them automatically.' : 'No sessions to manage right now.'}</div>
           ) : showSessionList ? (
             <div className="archv-list" role="list">
               {topList.map((it) => {
@@ -2267,12 +2267,12 @@ function SessionPanel({ workspacesSvc }) {
                           type="button"
                           className="dsm-kids-toggle"
                           aria-expanded={open}
-                          title={(open ? '收起 ' : '展开 ') + members.length + ' 个分支会话（来源会话不在当前列表）'}
+                          title={(open ? 'Collapse ' : 'Expand ') + members.length + ' branch sessions (source session is not in the current list)'}
                           onClick={() => toggleBranch(root)}
                         >
-                          {open ? '▾' : '▸'} {members.length} 分支
+                          {open ? '▾' : '▸'} {members.length} branches
                         </button>
-                        <span className="dsm-src-name" title={root}>{'来源：' + (srcTitle || shortId(root))}</span>
+                        <span className="dsm-src-name" title={root}>{'Source: ' + (srcTitle || shortId(root))}</span>
                       </div>
                       {renderBranchGroup(root)}
                     </React.Fragment>
@@ -2288,14 +2288,14 @@ function SessionPanel({ workspacesSvc }) {
                         className="archv-check"
                         checked={!!selected[it.sessionId]}
                         onChange={() => toggle(it.sessionId)}
-                        aria-label={'选择 ' + (it.title || it.sessionId)}
+                        aria-label={'Select ' + (it.title || it.sessionId)}
                       />
                       <button
                         type="button"
                         className={'archv-star' + (it.starred ? ' archv-star-on' : '')}
                         aria-pressed={!!it.starred}
-                        aria-label={(it.starred ? '取消收藏 ' : '收藏 ') + (it.title || it.sessionId)}
-                        title={it.starred ? '取消收藏' : '收藏'}
+                        aria-label={(it.starred ? 'Unstar ' : 'Star ') + (it.title || it.sessionId)}
+                        title={it.starred ? 'Unstar' : 'Star'}
                         onClick={(e) => { e.stopPropagation(); toggleStar(it) }}
                       >
                         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 2.5l2.9 5.9 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5L2.5 9.3l6.6-.9z" /></svg>
@@ -2303,16 +2303,16 @@ function SessionPanel({ workspacesSvc }) {
                       <div className="archv-body">
                         <div className="archv-main">
                           <div className="archv-titlerow">
-                            <span className="archv-name" title={it.title || ''}>{it.title || '(无标题)'}</span>
+                            <span className="archv-name" title={it.title || ''}>{it.title || '(untitled)'}</span>
                             {branchBadge(it.sessionId)}
                             {emptyBadge(it.sessionId)}
                             {tagChips(it.sessionId)}
                             {kidsBadge(it.sessionId)}
                             {branchGroupBadge(it.sessionId)}
-                            <button type="button" className={'archv-id' + (copiedId === it.sessionId ? ' archv-id-copied' : '')} title={it.sessionId + '（点击复制完整 ID）'} aria-label={'复制会话 ID ' + it.sessionId} onClick={(e) => { e.stopPropagation(); copySessionId(it.sessionId) }}>{copiedId === it.sessionId ? '已复制' : shortId(it.sessionId)}</button>
+                            <button type="button" className={'archv-id' + (copiedId === it.sessionId ? ' archv-id-copied' : '')} title={it.sessionId + '(click to copy the full ID)'} aria-label={'Copy session ID ' + it.sessionId} onClick={(e) => { e.stopPropagation(); copySessionId(it.sessionId) }}>{copiedId === it.sessionId ? 'Copied' : shortId(it.sessionId)}</button>
                           </div>
                           <div className="archv-meta">
-                            {it.archived ? <span className="archv-wtag archv-wgone">已归档</span> : <span className="archv-wtag archv-active">活动</span>}
+                            {it.archived ? <span className="archv-wtag archv-wgone">Archived</span> : <span className="archv-wtag archv-active">Active</span>}
                             {workspaceTag(it)}
                             {date && <><span className="archv-dot">·</span><span className="archv-date">{date}</span></>}
                           </div>
@@ -2323,20 +2323,20 @@ function SessionPanel({ workspacesSvc }) {
                     {groupByLineage && renderKids(it.sessionId, 0)}
                     {groupByLineage && renderBranchGroup(it.sessionId)}
                     {expanded && (
-                      <div className="mv-sheet" role="region" aria-label="移动到工作区">
+                      <div className="mv-sheet" role="region" aria-label="Move to workspace">
                         <div className="mv-sheet-head">
-                          <h3 className="mv-sheet-title">移动到工作区</h3>
-                          <button type="button" className="mv-sheet-close" aria-label="关闭" onClick={() => setOpenMove(null)}>×</button>
+                          <h3 className="mv-sheet-title">Move to workspace</h3>
+                          <button type="button" className="mv-sheet-close" aria-label="Close" onClick={() => setOpenMove(null)}>×</button>
                         </div>
                         <div className="mv-seg" role="tablist">
-                          <button type="button" role="tab" aria-selected={moveMode === 'existing'} className={'mv-segbtn' + (moveMode === 'existing' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('existing')}>已有工作区</button>
-                          <button type="button" role="tab" aria-selected={moveMode === 'new'} className={'mv-segbtn' + (moveMode === 'new' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('new')}>新建目录</button>
+                          <button type="button" role="tab" aria-selected={moveMode === 'existing'} className={'mv-segbtn' + (moveMode === 'existing' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('existing')}>Existing workspace</button>
+                          <button type="button" role="tab" aria-selected={moveMode === 'new'} className={'mv-segbtn' + (moveMode === 'new' ? ' mv-segbtn-on' : '')} onClick={() => setMoveMode('new')}>New directory</button>
                         </div>
                         {moveMode === 'existing' ? (
                           <div className="mv-field">
-                            <label className="mv-field-label" htmlFor="mv-target-ws">目标工作区</label>
+                            <label className="mv-field-label" htmlFor="mv-target-ws">Target workspace</label>
                             <select id="mv-target-ws" value={targetWs} onChange={(e) => setTargetWs(e.target.value)}>
-                              {workspaces.length === 0 && <option value="">（暂无工作区）</option>}
+                              {workspaces.length === 0 && <option value="">(no workspaces yet)</option>}
                               {workspaces.map((w) => (
                                 <option key={w.workspaceId} value={w.workspaceId}>{w.title} · {w.path}</option>
                               ))}
@@ -2344,31 +2344,31 @@ function SessionPanel({ workspacesSvc }) {
                           </div>
                         ) : (
                           <div className="mv-field">
-                            <label className="mv-field-label" htmlFor="mv-new-path">新工作区目录路径</label>
+                            <label className="mv-field-label" htmlFor="mv-new-path">New workspace directory path</label>
                             <div className="mv-browse-row">
                               <input
                                 id="mv-new-path"
                                 type="text"
                                 value={newPath}
                                 onChange={(e) => setNewPath(e.target.value)}
-                                placeholder="例如 /Users/you/Projects/demo 或 ~/demo"
+                                placeholder="e.g. /Users/you/Projects/demo or ~/demo"
                               />
                               <button
                                 type="button"
                                 className="archv-btn"
                                 onClick={pickDirectory}
                                 disabled={busy !== null || picking || !workspacesSvc}
-                                title={!workspacesSvc ? '当前运行环境不支持系统目录选择' : '打开系统目录选择窗口'}
+                                title={!workspacesSvc ? 'The current runtime does not support the system directory picker' : 'Open the system directory picker'}
                               >
-                                {picking ? '选择中…' : '浏览…'}
+                                {picking ? 'Selecting…' : 'Browse…'}
                               </button>
                             </div>
                           </div>
                         )}
                         <div className="mv-foot">
-                          <button type="button" className="archv-btn" onClick={() => setOpenMove(null)}>取消</button>
+                          <button type="button" className="archv-btn" onClick={() => setOpenMove(null)}>Cancel</button>
                           <button type="button" className="archv-btn archv-go" disabled={busy !== null} onClick={() => doMove(it)}>
-                            {busy === it.sessionId && <span className="archv-spin" aria-hidden="true" />}确认移动
+                            {busy === it.sessionId && <span className="archv-spin" aria-hidden="true" />}Confirm move
                           </button>
                         </div>
                       </div>
@@ -2380,13 +2380,13 @@ function SessionPanel({ workspacesSvc }) {
                       const cur = Array.isArray(assignments[String(it.sessionId)]) ? assignments[String(it.sessionId)] : []
                       const locked = tagBusy !== null || !tagsReady
                       return (
-                      <div className="mv-sheet" role="region" aria-label="会话标签">
+                      <div className="mv-sheet" role="region" aria-label="Session tags">
                         <div className="mv-sheet-head">
-                          <h3 className="mv-sheet-title">会话标签 · {it.title || shortId(it.sessionId)}</h3>
-                          <button type="button" className="mv-sheet-close" aria-label="关闭" onClick={() => setOpenTags(null)}>×</button>
+                          <h3 className="mv-sheet-title">Session tags · {it.title || shortId(it.sessionId)}</h3>
+                          <button type="button" className="mv-sheet-close" aria-label="Close" onClick={() => setOpenTags(null)}>×</button>
                         </div>
                         {tagDefs.length === 0 ? (
-                          <div className="dtl-note">还没有标签，在下方新建第一个。</div>
+                          <div className="dtl-note">No tags yet. Create the first one below.</div>
                         ) : (
                           <div className="dsm-taglist">
                             {tagDefs.map((t) => {
@@ -2401,7 +2401,7 @@ function SessionPanel({ workspacesSvc }) {
                           </div>
                         )}
                         <div className="mv-field">
-                          <label className="mv-field-label" htmlFor={'dsm-tag-attach-' + String(it.sessionId)}>新建标签并贴上</label>
+                          <label className="mv-field-label" htmlFor={'dsm-tag-attach-' + String(it.sessionId)}>Create tag and attach</label>
                           <div className="mv-browse-row">
                             <input
                               id={'dsm-tag-attach-' + String(it.sessionId)}
@@ -2409,77 +2409,77 @@ function SessionPanel({ workspacesSvc }) {
                               value={cardTagName}
                               disabled={locked}
                               maxLength={24}
-                              placeholder="标签名（不能含斜杠，最长 24 字）"
+                              placeholder="Tag name (no slashes, up to 24 characters)"
                               onChange={(e) => setCardTagName(e.target.value)}
                               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createTagAndAttach(it.sessionId) } }}
                             />
-                            <button type="button" className="archv-btn" disabled={locked || !cardTagName.trim()} title={locked && !tagsReady ? '标签数据未能加载，暂时无法新建标签' : '新建这个标签并立即贴到当前会话'} onClick={() => createTagAndAttach(it.sessionId)}>贴上</button>
+                            <button type="button" className="archv-btn" disabled={locked || !cardTagName.trim()} title={locked && !tagsReady ? 'Tag data could not be loaded, so new tags are unavailable right now' : 'Create this tag and attach it to the current session right away'} onClick={() => createTagAndAttach(it.sessionId)}>Attach</button>
                           </div>
                         </div>
-                        <div className="dtl-note">勾选即时生效；单个会话的标签数量以服务端上限为准，超时会提示并回退。</div>
+                        <div className="dtl-note">Checking takes effect immediately; the number of tags per session is capped by the server, and going over it warns and rolls back.</div>
                       </div>
                       )
                     })()}
                     {openDetails === it.sessionId && (
-                      <div className="dtl-sheet" role="region" aria-label="会话详情">
+                      <div className="dtl-sheet" role="region" aria-label="Session details">
                         <div className="dtl-sheet-head">
-                          <h3 className="dtl-sheet-title">会话详情</h3>
-                          <button type="button" className="mv-sheet-close" aria-label="关闭详情" onClick={() => setOpenDetails(null)}>×</button>
+                          <h3 className="dtl-sheet-title">Session details</h3>
+                          <button type="button" className="mv-sheet-close" aria-label="Close details" onClick={() => setOpenDetails(null)}>×</button>
                         </div>
                         {detailsLoading === it.sessionId ? (
-                          <div className="archv-skel" aria-label="加载中">{[0, 1].map((i) => <div key={i} className="archv-skel-card" />)}</div>
+                          <div className="archv-skel" aria-label="Loading">{[0, 1].map((i) => <div key={i} className="archv-skel-card" />)}</div>
                         ) : (() => {
                           const d = details[it.sessionId]
-                          if (!d) return <div className="dtl-paths">暂无详情</div>
+                          if (!d) return <div className="dtl-paths">No details</div>
                           const st = d.stats || {}
                           const tools = st.toolCounts ? Object.entries(st.toolCounts).sort((a, b) => b[1] - a[1]).slice(0, 10) : []
                           return (
                             <div>
                               <div className="dtl-grid">
-                                <div className="dtl-cell"><span className="dtl-k">磁盘占用</span><span className="dtl-v">{fmtBytes(d.sizeBytes) || '—'}</span></div>
-                                <div className="dtl-cell"><span className="dtl-k">轮次 / 步骤</span><span className="dtl-v">{st.turns ?? 0} / {st.steps ?? 0}</span></div>
-                                <div className="dtl-cell"><span className="dtl-k">用户 / 助手</span><span className="dtl-v">{st.userMessages ?? 0} / {st.assistantMessages ?? 0}</span></div>
-                                <div className="dtl-cell"><span className="dtl-k">工具调用</span><span className="dtl-v">{st.toolCalls ?? 0}</span></div>
-                                <div className="dtl-cell"><span className="dtl-k">图片附件</span><span className="dtl-v">{st.attachments ?? 0}</span></div>
-                                <div className="dtl-cell"><span className="dtl-k">创建 / 更新</span><span className="dtl-v">{fmtDate(d.createdAt) || '—'} · {fmtDate(d.updatedAt) || '—'}</span></div>
+                                <div className="dtl-cell"><span className="dtl-k">Disk usage</span><span className="dtl-v">{fmtBytes(d.sizeBytes) || '—'}</span></div>
+                                <div className="dtl-cell"><span className="dtl-k">Turns / steps</span><span className="dtl-v">{st.turns ?? 0} / {st.steps ?? 0}</span></div>
+                                <div className="dtl-cell"><span className="dtl-k">User / assistant</span><span className="dtl-v">{st.userMessages ?? 0} / {st.assistantMessages ?? 0}</span></div>
+                                <div className="dtl-cell"><span className="dtl-k">Tool calls</span><span className="dtl-v">{st.toolCalls ?? 0}</span></div>
+                                <div className="dtl-cell"><span className="dtl-k">Image attachments</span><span className="dtl-v">{st.attachments ?? 0}</span></div>
+                                <div className="dtl-cell"><span className="dtl-k">Created / updated</span><span className="dtl-v">{fmtDate(d.createdAt) || '—'} · {fmtDate(d.updatedAt) || '—'}</span></div>
                               </div>
                               {tools.length > 0 && (
-                                <div className="dtl-sec"><div className="dtl-sec-t">工具使用</div>
+                                <div className="dtl-sec"><div className="dtl-sec-t">Tool usage</div>
                                   <div className="dtl-tags">{tools.map(([t, c]) => <span className="dtl-tag" key={t}>{t} ×{c}</span>)}</div>
                                 </div>
                               )}
                               {st.fetches && st.fetches.length > 0 && (
-                                <div className="dtl-sec"><div className="dtl-sec-t">搜索 / 抓取</div>
-                                  <ul className="dtl-list">{st.fetches.map((f, i) => <li key={i}>{f.tool}{f.query ? ` 「${f.query}」` : ''}</li>)}</ul>
+                                <div className="dtl-sec"><div className="dtl-sec-t">Search / fetch</div>
+                                  <ul className="dtl-list">{st.fetches.map((f, i) => <li key={i}>{f.tool}{f.query ? ` "${f.query}"` : ''}</li>)}</ul>
                                 </div>
                               )}
                               {d.files && d.files.length > 0 && (
-                                <div className="dtl-sec"><div className="dtl-sec-t">写过的文件（{d.files.length}）</div>
+                                <div className="dtl-sec"><div className="dtl-sec-t">Files written ({d.files.length}）</div>
                                   <ul className="dtl-list">{d.files.map((f, i) => <li key={i}><code>{f.path}</code> <span className="dtl-filetool">({f.tool})</span></li>)}</ul>
                                 </div>
                               )}
                               {d.lineage && (d.lineage.parentSessionId || (d.lineage.children && d.lineage.children.length > 0) || (d.lineage.subagents && d.lineage.subagents.length > 0)) && (
-                                <div className="dtl-sec"><div className="dtl-sec-t">血缘</div>
+                                <div className="dtl-sec"><div className="dtl-sec-t">Lineage</div>
                                   <div className="dtl-paths">
-                                    {d.lineage.parentSessionId && <div>父会话: <code>{d.lineage.parentSessionId}</code></div>}
-                                    {d.lineage.children && d.lineage.children.length > 0 && <div>子会话 ({d.lineage.children.length}): <code>{d.lineage.children.join(', ')}</code></div>}
-                                    {d.lineage.subagents && d.lineage.subagents.length > 0 && <div>子代理 ({d.lineage.subagents.length}): <code>{d.lineage.subagents.join(', ')}</code></div>}
+                                    {d.lineage.parentSessionId && <div>Parent session: <code>{d.lineage.parentSessionId}</code></div>}
+                                    {d.lineage.children && d.lineage.children.length > 0 && <div>Child sessions ({d.lineage.children.length}): <code>{d.lineage.children.join(', ')}</code></div>}
+                                    {d.lineage.subagents && d.lineage.subagents.length > 0 && <div>Subagents ({d.lineage.subagents.length}): <code>{d.lineage.subagents.join(', ')}</code></div>}
                                   </div>
                                 </div>
                               )}
                               <div className="dtl-sec">
-                                <div className="dtl-sec-t">导出</div>
+                                <div className="dtl-sec-t">Export</div>
                                 <div className="dtl-export">
                                   <a
                                     className="archv-btn"
                                     href={`/api/session.export?sessionId=${encodeURIComponent(it.sessionId)}&includeDescendants=true`}
                                     onClick={(e) => e.stopPropagation()}
                                     style={zipOk ? undefined : { pointerEvents: 'none', opacity: 0.45 }}
-                                    title={zipOk ? '含子会话与附件，由 DSH 提供' : '当前持久化后端不支持原始日志导出'}
-                                  >下载原始日志 (ZIP)</a>
-                                  <button type="button" className="archv-btn" disabled={mdBusy === it.sessionId} onClick={() => exportMarkdown(it)}>{mdBusy === it.sessionId ? '生成中…' : '导出 Markdown'}</button>
+                                    title={zipOk ? 'Includes child sessions and attachments, provided by DSH' : 'The current persistence backend does not support raw log export'}
+                                  >Download raw log (ZIP)</a>
+                                  <button type="button" className="archv-btn" disabled={mdBusy === it.sessionId} onClick={() => exportMarkdown(it)}>{mdBusy === it.sessionId ? 'Generating…' : 'Export Markdown'}</button>
                                 </div>
-                                <div className="dtl-note">ZIP 含子会话与附件，由 DSH 提供 · Markdown 为本插件生成的可读对话记录</div>
+                                <div className="dtl-note">ZIP includes child sessions and attachments, provided by DSH · Markdown is a readable transcript generated by this plugin</div>
                               </div>
                             </div>
                           )
@@ -2502,41 +2502,41 @@ function SessionPanel({ workspacesSvc }) {
                             type="button"
                             className="dsm-kids-toggle"
                             aria-expanded={orphanOpen}
-                            title={(orphanOpen ? '收起 ' : '展开 ') + orphanSubagents.length + ' 个未归属的子代理会话'}
+                            title={(orphanOpen ? 'Collapse ' : 'Expand ') + orphanSubagents.length + ' unassigned subagent sessions'}
                             onClick={() => setOpenOrphans(!openOrphans)}
                           >
-                            {orphanOpen ? '▾' : '▸'} {orphanSubagents.length} 子代理
+                            {orphanOpen ? '▾' : '▸'} {orphanSubagents.length} subagents
                           </button>
-                          <span className="archv-name">未归属的子代理会话</span>
+                          <span className="archv-name">Unassigned subagent sessions</span>
                         </div>
                         <div className="archv-meta">
-                          <span className="archv-wtag archv-wgone">父会话不在当前列表</span>
+                          <span className="archv-wtag archv-wgone">Parent session is not in the current list</span>
                           <span className="archv-dot">·</span>
-                          <span className="archv-date">不再混进上面的会话列表；展开后可打开 / 归档 / 删除</span>
+                          <span className="archv-date">No longer mixed into the session list above; expand to open / archive / delete</span>
                         </div>
                       </div>
                     </div>
                   </div>
                   {orphanOpen && (
-                    <div className="dsm-kids" aria-label="未归属子代理会话">
+                    <div className="dsm-kids" aria-label="Unassigned subagent sessions">
                       {orphanSubagents.map((k) => {
                         const li = lineage[String(k.sessionId)]
                         return (
                           <div className="dsm-kid" key={k.sessionId}>
                             <div className="dsm-kid-row">
-                              <span className="dsm-kid-name" title={k.title || k.sessionId}>{k.title || '(无标题)'}</span>
+                              <span className="dsm-kid-name" title={k.title || k.sessionId}>{k.title || '(untitled)'}</span>
                               {emptyBadge(k.sessionId)}
                               {tagChips(k.sessionId)}
-                              <span className="dsm-kid-meta">{k.archived ? '已归档' : '活动'}{fmtDate(k.createdAt) ? ` · ${fmtDate(k.createdAt)}` : ''}</span>
+                              <span className="dsm-kid-meta">{k.archived ? 'Archived' : 'Active'}{fmtDate(k.createdAt) ? ` · ${fmtDate(k.createdAt)}` : ''}</span>
                               <span className="dsm-kid-acts">
-                                <button type="button" className="archv-btn" disabled={busy !== null} title="切换到这个子代理会话（设置面板挡着会话区，关掉即可看到）" onClick={async () => {
+                                <button type="button" className="archv-btn" disabled={busy !== null} title="Switch to this subagent session (the settings panel covers the session area; close it to see it)" onClick={async () => {
                                   const name = k.title || (String(k.sessionId).slice(0, 8) + '…')
                                   const res = await dsmOpenSessionById(k.sessionId, (li && li.parentSession) || null)
                                   const msg = openSubagentToast(res, name, 'panel')
                                   showToast(msg.text, msg.kind)
-                                }}>打开</button>
-                                <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => act(k.archived ? 'restore' : 'archive', k)}>{k.archived ? '恢复' : '归档'}</button>
-                                <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="移入回收站，可在回收站恢复" onClick={() => setDelTarget(k)}>删除</button>
+                                }}>Open</button>
+                                <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => act(k.archived ? 'restore' : 'archive', k)}>{k.archived ? 'Restore' : 'Archive'}</button>
+                                <button type="button" className="archv-btn archv-del" disabled={busy !== null} title="Move to Trash; you can restore it from Trash" onClick={() => setDelTarget(k)}>Delete</button>
                               </span>
                             </div>
                           </div>
@@ -2550,49 +2550,49 @@ function SessionPanel({ workspacesSvc }) {
           ) : null}
         </>
       )}
-      {toast && <div className={'archv-status' + (toast.kind === 'err' ? ' archv-status-err' : '') + (String(toast.msg).length > 28 ? ' archv-status-long' : '')} role="status" title="点击关闭" onClick={() => setToast(null)}>{toast.msg}</div>}
+      {toast && <div className={'archv-status' + (toast.kind === 'err' ? ' archv-status-err' : '') + (String(toast.msg).length > 28 ? ' archv-status-long' : '')} role="status" title="Click to close" onClick={() => setToast(null)}>{toast.msg}</div>}
       {delTarget && (
         <div className="dlg-backdrop" onClick={() => setDelTarget(null)}>
-          <div ref={dialogRef} className="dlg" role="alertdialog" aria-modal="true" aria-label="删除会话" onClick={(e) => e.stopPropagation()}>
-            <h3 className="dlg-title">删除会话</h3>
-            <p className="dlg-text">确认删除「{delTarget.title || delTarget.sessionId}」？将移入回收站，可在本页底部「回收站」中恢复或彻底删除。</p>
+          <div ref={dialogRef} className="dlg" role="alertdialog" aria-modal="true" aria-label="Delete session" onClick={(e) => e.stopPropagation()}>
+            <h3 className="dlg-title">Delete session</h3>
+            <p className="dlg-text">Confirm deleting "{delTarget.title || delTarget.sessionId}」？将移入回收站，可在本页底部「回收站」中恢复或彻底删除。</p>
             {delCascadeCount > 0 && (
               <label className="dlg-check">
                 <input type="checkbox" checked={cascadeSub} disabled={busy !== null} onChange={(e) => setCascadeSub(e.target.checked)} />
-                <span>同时删除它的 {delCascadeCount} 个子代理会话（子代理生命周期跟随父会话）。取消勾选则保留，它们会收进「未归属的子代理会话」卡片，仍可单独处理。</span>
+                <span>Also delete its {delCascadeCount} 个子代理会话（子代理生命周期跟随父会话）。取消勾选则保留，它们会收进「未归属的子代理会话」卡片，仍可单独处理。</span>
               </label>
             )}
             <div className="dlg-actions">
-              <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => setDelTarget(null)}>取消</button>
-              <button type="button" className="archv-btn archv-del" disabled={busy !== null} onClick={doDeleteConfirmed}>移入回收站</button>
+              <button type="button" className="archv-btn" disabled={busy !== null} onClick={() => setDelTarget(null)}>Cancel</button>
+              <button type="button" className="archv-btn archv-del" disabled={busy !== null} onClick={doDeleteConfirmed}>Move to Trash</button>
             </div>
           </div>
         </div>
       )}
-      {filter === 'trash' && <section className="dsm-trash" aria-label="回收站">
+      {filter === 'trash' && <section className="dsm-trash" aria-label="Trash">
         <div className="dsm-trash-h">
-          <h3>回收站</h3>
-          <span className="dsm-trash-count">{trash.length ? `（${trash.length} 个待清理）` : '（空）'}</span>
+          <h3>Trash</h3>
+          <span className="dsm-trash-count">{trash.length ? `(${trash.length} pending cleanup)` : '(empty)'}</span>
         </div>
         <div className="sess-tools">
           <div className="sess-field">
-            <label htmlFor="dsm-retention">自动清理</label>
+            <label htmlFor="dsm-retention">Auto-cleanup</label>
             <select id="dsm-retention" value={trashSettings.retentionDays || 0} disabled={trashBusy !== null} onChange={(e) => updateRetention(e.target.value)}>
-              <option value="0">不自动清理</option><option value="7">保留 7 天</option><option value="30">保留 30 天</option><option value="90">保留 90 天</option>
+              <option value="0">No auto-cleanup</option><option value="7">Keep 7 days</option><option value="30">Keep 30 days</option><option value="90">Keep 90 days</option>
             </select>
           </div>
-          <div className="sess-field"><label>数据检查</label><button type="button" className="archv-btn" disabled={trashBusy !== null} onClick={verifyTrash}>{trashBusy === '__verify' ? '校验中…' : '校验日志完整性'}</button></div>
-          <div className="sess-field"><label>永久清理</label><button type="button" className="archv-btn archv-del" disabled={trashBusy !== null || !trash.length || !canPurge.available} aria-disabled={!canPurge.available} title={!canPurge.available ? canPurge.reason : '物理删除这些日志，释放磁盘空间'} onClick={() => setPurgeTarget('__all')}>清空回收站</button></div>
+          <div className="sess-field"><label>Data check</label><button type="button" className="archv-btn" disabled={trashBusy !== null} onClick={verifyTrash}>{trashBusy === '__verify' ? 'Verifying…' : 'Verify log integrity'}</button></div>
+          <div className="sess-field"><label>Permanent purge</label><button type="button" className="archv-btn archv-del" disabled={trashBusy !== null || !trash.length || !canPurge.available} aria-disabled={!canPurge.available} title={!canPurge.available ? canPurge.reason : 'Physically delete these logs to free up disk space'} onClick={() => setPurgeTarget('__all')}>Empty Trash</button></div>
         </div>
         {!canPurge.available && (
           <div className="archv-empty" role="status">
-            {canPurge.reason}。回收站条目会一直保留，可随时恢复；当前 DSH 版本下移入回收站<b>不会释放磁盘空间</b>，会话日志仍完整保留在原工作区目录。
+            {canPurge.reason}。回收站条目会一直保留，可随时恢复；当前 DSH 版本下移入回收站<b>Does not free up disk space</b>, session logs are still kept intact in the original workspace directory.
           </div>
         )}
-        <div className="dtl-note">回收站是软删除：日志仍留在原工作区目录，「彻底删除」才是真正释放磁盘空间的一步（当前版本未支持时会保持禁用）。</div>
-        {trashCheck && <div className={trashCheck.missing ? 'archv-err' : 'archv-empty'} role="status">校验完成：{trashCheck.healthy} 条正常，{trashCheck.missing} 条日志缺失，{trashCheck.unverified || 0} 条无法直接核验。</div>}
+        <div className="dtl-note">Trash is a soft delete: logs stay in the original workspace directory, and "Delete permanently" is the step that actually frees up disk space (it stays disabled when the current version does not support it).</div>
+        {trashCheck && <div className={trashCheck.missing ? 'archv-err' : 'archv-empty'} role="status">Verification complete: {trashCheck.healthy} healthy, {trashCheck.missing} logs missing, {trashCheck.unverified || 0} could not be verified directly.</div>}
         {trash.length === 0 ? (
-          <div className="dsm-trash-empty">回收站为空。删除的会话会先进入这里，可恢复或彻底删除。</div>
+          <div className="dsm-trash-empty">Trash is empty. Deleted sessions land here first, where you can restore them or delete them permanently.</div>
         ) : (
           <div className="dsm-trash-list">
             {trash.map((t) => (
@@ -2600,8 +2600,8 @@ function SessionPanel({ workspacesSvc }) {
                 <span className="dsm-trash-name" title={t.sessionId}>{t.title || t.sessionId}</span>
                 <span className="dsm-trash-date">{fmtDate(t.deletedAt)}</span>
                 <span className="dsm-trash-actions">
-                  <button type="button" className="archv-btn" disabled={trashBusy !== null || !canRestoreTrash.available} title={!canRestoreTrash.available ? canRestoreTrash.reason : '恢复到删除前的位置与归档状态'} onClick={() => restoreTrash(t.sessionId)}>恢复</button>
-                  <button type="button" className="archv-btn archv-del" disabled={trashBusy !== null || !canPurge.available} title={!canPurge.available ? canPurge.reason : undefined} onClick={() => setPurgeTarget(t.sessionId)}>彻底删除</button>
+                  <button type="button" className="archv-btn" disabled={trashBusy !== null || !canRestoreTrash.available} title={!canRestoreTrash.available ? canRestoreTrash.reason : 'Restore to the location and archive state it had before deletion'} onClick={() => restoreTrash(t.sessionId)}>Restore</button>
+                  <button type="button" className="archv-btn archv-del" disabled={trashBusy !== null || !canPurge.available} title={!canPurge.available ? canPurge.reason : undefined} onClick={() => setPurgeTarget(t.sessionId)}>Delete permanently</button>
                 </span>
               </div>
             ))}
@@ -2611,11 +2611,11 @@ function SessionPanel({ workspacesSvc }) {
       {purgeTarget && (
         <div className="dlg-backdrop" onClick={() => setPurgeTarget(null)}>
           <div ref={dialogRef} className="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dsm-purge-title" onClick={(e) => e.stopPropagation()}>
-            <h3 id="dsm-purge-title" className="dlg-title">永久删除{purgeTarget === '__all' ? '全部回收站会话' : '这个会话'}？</h3>
-            <p className="dlg-text">此操作会物理删除日志并释放磁盘空间，无法恢复。归档、筛选和重新安装插件都不能找回这些数据。</p>
+            <h3 id="dsm-purge-title" className="dlg-title">Delete permanently{purgeTarget === '__all' ? 'All Trash sessions' : 'This session'}?</h3>
+            <p className="dlg-text">This physically deletes the logs and frees up disk space, and it cannot be undone. Archiving, filtering, or reinstalling the plugin cannot bring this data back.</p>
             <div className="dlg-actions">
-              <button type="button" className="archv-btn" onClick={() => setPurgeTarget(null)}>取消</button>
-              <button type="button" className="archv-btn archv-del" onClick={() => { const target = purgeTarget; setPurgeTarget(null); target === '__all' ? purgeAllTrash() : purgeTrash(target) }}>确认永久删除</button>
+              <button type="button" className="archv-btn" onClick={() => setPurgeTarget(null)}>Cancel</button>
+              <button type="button" className="archv-btn archv-del" onClick={() => { const target = purgeTarget; setPurgeTarget(null); target === '__all' ? purgeAllTrash() : purgeTrash(target) }}>Confirm permanent deletion</button>
             </div>
           </div>
         </div>
@@ -2675,7 +2675,7 @@ const SIDEBAR_AUG_CSS = `
 .dsm-dot-manual{background:var(--dsw-alias-state-business-primary)}
 .dsm-drag-source{opacity:.48}
 .dsm-drop-target{position:relative;background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 10%,transparent)!important;outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px;border-radius:8px}
-.dsm-drop-target::after{content:'移动到这里';position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:1px 6px;border-radius:4px;background:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-primary-foreground);font-size:10px;font-weight:600;line-height:16px;pointer-events:none}
+.dsm-drop-target::after{content:'Move here';position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:1px 6px;border-radius:4px;background:var(--dsw-alias-state-business-primary);color:var(--dsw-alias-label-primary-foreground);font-size:10px;font-weight:600;line-height:16px;pointer-events:none}
 .dsm-drag-busy{cursor:progress!important}
 .dsm-trash{margin-top:18px;border-top:1px solid var(--dsw-alias-border-l2);padding-top:14px}
 .dsm-trash-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
@@ -3061,7 +3061,7 @@ function createSidebarAdapter() {
         // 幂等维护（paint 不再跑），必须整体撤下，绝不能把半残行为留在
         // 官方 UI 上。
         dsmTeardownSidebarAug()
-        try { console.warn('[dsh-sessions-manager] 侧栏注入 adapter v' + SIDEBAR_ADAPTER_VERSION + ' 已停用：未识别到已知的 DSH 侧栏节点结构（上游可能已改版）') } catch (e) {}
+        try { console.warn('[dsh-sessions-manager] sidebar injection adapter v' + SIDEBAR_ADAPTER_VERSION + ' disabled: no known DSH sidebar node structure recognized (upstream may have changed)') } catch (e) {}
       }
     } else if (misses > 0) {
       misses = 0
@@ -3135,7 +3135,7 @@ function installSidebarSessionMenuAug(ctx) {
     const text = String(msg == null ? '' : msg)
     t.className = 'dsm-toast' + (text.length > 28 ? ' dsm-toast-long' : '')
     t.textContent = text
-    t.title = '点击关闭'
+    t.title = 'Click to close'
     t.setAttribute('role', 'status')
     document.body.appendChild(t)
     // 停留时长按字数给（固定 2.6s 读不完排队/失败类文案），并允许点击提前关闭。
@@ -3162,7 +3162,7 @@ function installSidebarSessionMenuAug(ctx) {
     sub.className = 'dsm-sub'
     sub.setAttribute('role', 'menu')
     sub.setAttribute('data-dsm-sub', '')
-    sub.innerHTML = '<div class="dsm-sub-loading">加载工作区…</div>'
+    sub.innerHTML = '<div class="dsm-sub-loading">Loading workspaces…</div>'
     const r = moveBtn.getBoundingClientRect()
     // Fixed-position card: once the async content renders it can be tall or
     // wide enough to hang past the viewport edges, so re-clamp both anchors
@@ -3201,7 +3201,7 @@ function installSidebarSessionMenuAug(ctx) {
       const items = ws.items || []
       const cur = (sess.items || []).find((x) => x.sessionId === info.id)
       const curPath = cur ? cur.workspacePath : (info.cwd || null)
-      if (!items.length) { sub.innerHTML = '<div class="dsm-sub-empty">（暂无可用工作区）</div>'; placeSub(); return }
+      if (!items.length) { sub.innerHTML = '<div class="dsm-sub-empty">(No workspaces available)</div>'; placeSub(); return }
       sub.innerHTML = ''
       items.forEach((w) => {
         const isCur = !!curPath && w.path === curPath
@@ -3217,7 +3217,7 @@ function installSidebarSessionMenuAug(ctx) {
         if (isCur) {
           const c = document.createElement('span')
           c.className = 'dsm-sub-cur'
-          c.textContent = '当前'
+          c.textContent = 'Current'
           b.appendChild(c)
         }
         b.addEventListener('click', (e) => {
@@ -3230,14 +3230,14 @@ function installSidebarSessionMenuAug(ctx) {
               // 会话被 DSH 打开（活跃/未关闭）时服务端只登记排队：磁盘与工作区分组都没动。
               // 这条路径原先无条件报「移动成功」——2026-09-10 用户报的「说移动成功但还在
               // 原工作区」就是这个。必须按服务端结果如实说明。
-              const label = w.title || pathName(w.path) || '目标工作区'
+              const label = w.title || pathName(w.path) || 'Target workspace'
               if (r && r.queued) {
-                toast(r.notes && r.notes.length ? r.notes.join(' ') : '会话正被 DSH 打开，已排队待移动；重启 DSH 后会自动完成（请先别打开它）。')
+                toast(r.notes && r.notes.length ? r.notes.join(' ') : 'The session is open in DSH, so the move is queued; it completes automatically after DSH restarts (please do not open it first).')
                 return
               }
-              toast(r && r.already ? `已在「${label}」` : `已移到「${label}」`)
+              toast(r && r.already ? `Already in "${label}"` : `Moved to "${label}"`)
             })
-            .catch((ee) => toast('移动失败：' + String((ee && ee.message) || ee)))
+            .catch((ee) => toast('Move failed: ' + String((ee && ee.message) || ee)))
         })
         sub.appendChild(b)
       })
@@ -3253,7 +3253,7 @@ function installSidebarSessionMenuAug(ctx) {
     backdrop.className = 'dsm-backdrop'
     const dlg = document.createElement('div')
     dlg.className = 'dsm-dlg'
-    dlg.innerHTML = '<h3 class="dsm-title">删除会话</h3><p class="dsm-text">确认将该会话移入回收站？可在「设置 → 会话管理 → 回收站」中恢复或彻底删除。</p><div class="dsm-actions"><button type="button" class="dsm-btn" data-role="cancel">取消</button><button type="button" class="dsm-btn dsm-del" data-role="ok">移入回收站</button></div>'
+    dlg.innerHTML = '<h3 class="dsm-title">Delete session</h3><p class="dsm-text">Move this session to Trash? You can restore it or delete it permanently in "Settings → Session manager → Trash".</p><div class="dsm-actions"><button type="button" class="dsm-btn" data-role="cancel">Cancel</button><button type="button" class="dsm-btn dsm-del" data-role="ok">Move to Trash</button></div>'
     backdrop.appendChild(dlg)
     document.body.appendChild(backdrop)
     const close = () => backdrop.remove()
@@ -3265,9 +3265,9 @@ function installSidebarSessionMenuAug(ctx) {
         .then(() => {
           if (dsmTrashIds) dsmTrashIds.add(String(id))
           if (dsmRepaintDots) dsmRepaintDots()
-          toast('已移入回收站')
+          toast('Moved to Trash')
         })
-        .catch((e) => toast('删除失败：' + String((e && e.message) || e)))
+        .catch((e) => toast('Delete failed: ' + String((e && e.message) || e)))
     })
   }
   // ── 0.2.2+：官方 contextMenus 数据注册 ────────────────────────────────
@@ -3364,7 +3364,7 @@ function installSidebarSessionMenuAug(ctx) {
         const marked = dsmLoadManual().has(id)
         return [{
           id: 'toggle',
-          label: marked ? '标记已读' : '标记未读',
+          label: marked ? 'Mark as read' : 'Mark as unread',
           run: () => { dsmToggleManual(id) },
         }]
       },
@@ -3385,10 +3385,10 @@ function installSidebarSessionMenuAug(ctx) {
         setStarSnapshot(id, next)
         try {
           await postJSON('/archived-sessions/star/set', { sessionId: id, starred: next })
-          toast(next ? '已收藏' : '已取消收藏')
+          toast(next ? 'Starred' : 'Unstarred')
         } catch (e) {
           setStarSnapshot(id, !next)
-          toast('收藏失败：' + String((e && e.message) || e))
+          toast('Failed to star: ' + String((e && e.message) || e))
         }
       },
     })
@@ -3417,7 +3417,7 @@ function installSidebarSessionMenuAug(ctx) {
         const id = String(sessionId)
         const disabled = (reason) => [{
           id: 'move',
-          label: '移动会话',
+          label: 'Move session',
           afterContent: true,
           disabled: true,
           ...(reason ? { failureLabel: reason } : {}),
@@ -3432,16 +3432,16 @@ function installSidebarSessionMenuAug(ctx) {
         const curPath = snap.sessionPath.get(id) || null
         return [{
           id: 'move',
-          label: '移动会话',
+          label: 'Move session',
           afterContent: true,
           children: snap.workspaces.map((w) => {
             const name = w.title || pathName(w.path) || w.workspaceId
             const isCur = !!curPath && w.path === curPath
             return {
               id: 'ws:' + String(w.path),
-              label: isCur ? name + '（当前）' : name,
+              label: isCur ? name + '(current)' : name,
               disabled: isCur,
-              failureLabel: '移动失败',
+              failureLabel: 'Move failed',
               run: async () => {
                 const r = await postActiveAware('/archived-sessions/move', { sessionId: id, targetPath: w.path })
                 // 移动成功后会话归属变了：让下一次打开菜单重新取快照，否则「（当前）」
@@ -3450,10 +3450,10 @@ function installSidebarSessionMenuAug(ctx) {
                 // 会话被 DSH 打开时服务端只登记排队：磁盘与工作区分组都没动，
                 // 绝不能报「已移动」（issue #18 的教训位）。
                 if (r && r.queued) {
-                  toast(r.notes && r.notes.length ? r.notes.join(' ') : '会话正被 DSH 打开，已排队待移动；重启 DSH 后会自动完成（请先别打开它）。')
+                  toast(r.notes && r.notes.length ? r.notes.join(' ') : 'The session is open in DSH, so the move is queued; it completes automatically after DSH restarts (please do not open it first).')
                   return
                 }
-                toast(r && r.already ? `已在「${name}」` : `已移到「${name}」`)
+                toast(r && r.already ? `Already in "${name}"` : `Moved to "${name}"`)
               },
             }
           }),
@@ -3466,7 +3466,7 @@ function installSidebarSessionMenuAug(ctx) {
       order: 800,
       resolve: ({ sessionId }) => [{
         id: 'delete',
-        label: '删除会话',
+        label: 'Delete session',
         afterContent: true,
         danger: true,
         run: () => { openDeleteConfirm(String(sessionId)) },
@@ -3551,14 +3551,14 @@ function installSidebarSessionMenuAug(ctx) {
     }
     const starredNow = menuSnapshot.starred.has(String(info.id))
     const star = mk(starMenuLabel(starredNow), ICON_STAR(starredNow), false)
-    const move = mk('移动会话', ICON_MOVE, false)
-    const del = mk('删除会话', ICON_DEL, true)
-    const mark = mk(dsmLoadManual().has(info.id) ? '标记已读' : '标记未读', ICON_UNREAD, false)
+    const move = mk('Move session', ICON_MOVE, false)
+    const del = mk('Delete session', ICON_DEL, true)
+    const mark = mk(dsmLoadManual().has(info.id) ? 'Mark as read' : 'Mark as unread', ICON_UNREAD, false)
     if (starredNow && star.btn.firstChild) star.btn.firstChild.style.color = 'var(--dsw-alias-state-business-primary)'
     const moveCapability = dsmActionCapability('relocateSession') || dsmActionCapability('move')
     if (!moveCapability || !moveCapability.available) {
       move.btn.disabled = true
-      move.btn.title = (moveCapability && moveCapability.reason) || '正在检查当前版本的移动能力'
+      move.btn.title = (moveCapability && moveCapability.reason) || 'Checking move capability for the current version'
     }
     if (mark.btn.firstChild) mark.btn.firstChild.style.color = 'var(--dsw-alias-state-business-primary)'
     const chev = document.createElement('span')
@@ -3596,10 +3596,10 @@ function installSidebarSessionMenuAug(ctx) {
       closeMenu()
       setStarSnapshot(id, next)
       postJSON('/archived-sessions/star/set', { sessionId: id, starred: next })
-        .then(() => toast(next ? '已收藏' : '已取消收藏'))
+        .then(() => toast(next ? 'Starred' : 'Unstarred'))
         .catch((err) => {
           setStarSnapshot(id, !next)
-          toast('收藏失败：' + String((err && err.message) || err))
+          toast('Failed to star: ' + String((err && err.message) || err))
         })
     })
     viewport.appendChild(move.wrap)
@@ -3831,7 +3831,7 @@ function installSidebarStatusDots() {
     let el = row ? row.parentElement : null
     for (let depth = 0; el && depth < 4; depth++) {
       if (typeof el.getAttribute !== 'function') return null
-      // role="group" 是子分组容器，role="tree" 是列表根，都不能当顶层组容器。
+      // role="group" is a subgroup container, role="tree" 是列表根，都不能当顶层组容器。
       if (!el.getAttribute('role')) return el
       el = el.parentElement
     }
@@ -4036,18 +4036,18 @@ function installSidebarStatusDots() {
             return
           }
           const more = remainingRows(visibleTotal, 0)
-          applyOverflowPlan(btn, more, '折叠 总数 ' + groupCount + ' / 回收站 ' + trashInGroup)
+          applyOverflowPlan(btn, more, 'folded total ' + groupCount + ' / trash ' + trashInGroup)
           OVERFLOW_SIGS.set(btn, overflowSignature(scope, btn, purgedNow))
           return
         }
         const renderedVisible = countRenderedVisible(rendered, ids)
         const more = remainingRows(ids.size, renderedVisible)
-        applyOverflowPlan(btn, more, '可见 ' + ids.size + ' / 已渲染 ' + renderedVisible)
+        applyOverflowPlan(btn, more, 'visible ' + ids.size + ' / rendered ' + renderedVisible)
         OVERFLOW_SIGS.set(btn, overflowSignature(scope, btn, purgedNow))
       })
     } catch (e) {
       // 非关键路径：失败就保持上游原样，不影响本次 paint 的其它注入（F5）。
-      try { console.debug('[dsh-sessions-manager] 展开计数校准跳过：' + (e && e.message)) } catch (e2) {}
+      try { console.debug('[dsh-sessions-manager] expand-count calibration skipped: ' + (e && e.message)) } catch (e2) {}
     }
   }
   // 把计划落到按钮上：文案基线 / 上次写入值 / 口径版本都记在 dataset
@@ -4070,7 +4070,7 @@ function installSidebarStatusDots() {
     const upstream = bm ? Number(bm[1].replace(/,/g, '')) : null
     if (more != null && upstream != null && upstream > 0 && more > upstream) {
       more = upstream
-      debugOverflowOnce((detail || '') + '，超过上游计数 ' + upstream + '，已按上游计数收敛')
+      debugOverflowOnce((detail || '') + ', above upstream count ' + upstream + ', converged to the upstream count')
     }
     const plan = overflowPlan(baseline, more)
     if (plan.hide) {
@@ -4191,14 +4191,14 @@ function installSidebarStatusDots() {
         // 随最新权威数据刷新）——旧实现「创建即定格」，父标题后到时 tooltip
         // 永远停在降级文案；点击改读 dataset，React 复用行 DOM 也不会切错父。
         const parentTitle = dsmAuthoritativeTitles.get(li.parentSession)
-        const tip = parentTitle ? '分支于：' + parentTitle : '分支会话（点击查看来源会话）'
+        const tip = parentTitle ? 'Branched from: ' + parentTitle : 'Branched session (click to view the source session)'
         let fork = row.querySelector('[data-dsm-tag="fork"]')
         if (!fork) {
           fork = document.createElement('button')
           fork.type = 'button'
           fork.dataset.dsmTag = 'fork'
           fork.className = 'dsm-tag dsm-tag-fork'
-          fork.textContent = '⑂ 分支'
+          fork.textContent = '⑂ Branch'
           fork.addEventListener('click', (e) => {
             e.stopPropagation(); e.preventDefault()
             const target = e.currentTarget.dataset.dsmForkParent || ''
@@ -4329,7 +4329,7 @@ function installSidebarStatusDots() {
           const dot = document.createElement('span')
           dot.setAttribute(DOT, '')
           dot.className = 'dsm-dot dsm-dot-manual'
-          dot.title = '已手动标记未读（点击取消）'
+          dot.title = 'Manually marked unread (click to undo)'
           dot.setAttribute('aria-label', dot.title)
           if (!row.hasAttribute('data-dsm-pos')) {
             if (getComputedStyle(row).position === 'static') row.style.position = 'relative'
@@ -4419,9 +4419,9 @@ function installSidebarStatusDots() {
       if (kind === 'purge') {
         await postJSON('/archived-sessions/trash/purge', { sessionId: sid })
         dsmMarkPurged([sid])
-        paintToast('已彻底删除该子代理')
+        paintToast('This subagent was permanently deleted')
       } else {
-        paintToast('已移入回收站')
+        paintToast('Moved to Trash')
       }
       // 乐观剔除：服务端重取是异步的（且 DSH 的内存会话列表可能还挂着刚删掉
       // 的子代理），先把这个 id 从所有已缓存的树里摘掉，立刻重绘，不等网络。
@@ -4431,7 +4431,7 @@ function installSidebarStatusDots() {
       for (const pid of [...dsmSubTrees.keys()]) dsmFetchSubTree(pid)
       dsmLoadTrashIds()
       if (dsmRepaintDots) dsmRepaintDots()
-    } catch (e) { paintToast('操作失败：' + String((e && e.message) || e)) }
+    } catch (e) { paintToast('Operation failed: ' + String((e && e.message) || e)) }
   }
   // 从所有缓存的子代理树里递归摘掉一个 id（含它的整棵子树）。
   function dsmDropSubagentFromTrees(sid) {
@@ -4446,7 +4446,7 @@ function installSidebarStatusDots() {
     const pid = badge && badge.dataset ? badge.dataset.dsmParentId : null
     if (!pid) return
     if (sidebarAdapter.disabled) {
-      paintToast('侧栏适配器已停用（上游结构变化），请改从 设置 → 会话管理 查看子代理')
+      paintToast('Sidebar adapter disabled (upstream structure changed); view subagents in Settings → Session manager instead')
       return
     }
     if (dsmSubsOpen.has(pid)) { dsmSubsOpen.delete(pid); dsmSubTrees.delete(pid); dsmSubWarmTries.delete(pid) } else { dsmSubsOpen.add(pid) }
@@ -4499,13 +4499,13 @@ function installSidebarStatusDots() {
     const entering = box.dataset.dsmEntered !== '1'
     box.textContent = ''
     if (rec.status === 'loading' && !flat.length) {
-      const p = document.createElement('div'); p.className = 'dsm-sub-note'; p.textContent = '加载子代理…'; box.appendChild(p); return
+      const p = document.createElement('div'); p.className = 'dsm-sub-note'; p.textContent = 'Loading subagents…'; box.appendChild(p); return
     }
     if (rec.status === 'error') {
-      const p = document.createElement('div'); p.className = 'dsm-sub-note'; p.textContent = '子代理加载失败：' + (rec.error || '未知错误'); box.appendChild(p); return
+      const p = document.createElement('div'); p.className = 'dsm-sub-note'; p.textContent = 'Failed to load subagents: ' + (rec.error || 'Unknown error'); box.appendChild(p); return
     }
     if (!flat.length) {
-      const p = document.createElement('div'); p.className = 'dsm-sub-note'; p.textContent = '该会话没有子代理'; box.appendChild(p); return
+      const p = document.createElement('div'); p.className = 'dsm-sub-note'; p.textContent = 'This session has no subagents'; box.appendChild(p); return
     }
     const canPurgeSub = dsmActionCapability('physicalPurge', 'purge')
     for (const [i, [n, depth]] of flat.entries()) {
@@ -4518,7 +4518,7 @@ function installSidebarStatusDots() {
       }
       // 整行可点：走官方 sessions.open / openSubagent 打开这个子代理会话。
       // 行内按钮自己 stopPropagation，不会误触发。
-      r.title = '打开这个子代理会话'
+      r.title = 'Open this subagent session'
       r.addEventListener('click', async () => {
         const res = await dsmOpenSessionById(n.sessionId, n.parentSession || pid)
         if (res === 'ok') return
@@ -4533,15 +4533,15 @@ function installSidebarStatusDots() {
       r.appendChild(name)
       const meta = document.createElement('span')
       meta.className = 'dsm-sub-meta'
-      meta.textContent = n.live ? '运行中' : (fmtBytes(n.sizeBytes) || '已结束')
+      meta.textContent = n.live ? 'Running' : (fmtBytes(n.sizeBytes) || 'Finished')
       r.appendChild(meta)
       const acts = document.createElement('span')
       acts.className = 'dsm-sub-acts'
       const del = document.createElement('button')
       del.type = 'button'
       del.className = 'dsm-sub-btn'
-      del.textContent = '删除'
-      del.title = '移入回收站，可在回收站恢复'
+      del.textContent = 'Delete'
+      del.title = 'Move to Trash; you can restore it from Trash'
       del.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); dsmSubAction(n.sessionId, 'delete') })
       acts.appendChild(del)
       // 彻底删除是破坏性操作，只放在会话管理面板里（那里有二次确认、回收站
@@ -4659,7 +4659,7 @@ function installSidebarWorkspaceDrag() {
       const session = sessionForRow(row)
       const ws = workspaceForRow(row)
       if (session) {
-        row.setAttribute('aria-description', '可拖动到其他工作区；键盘用户可通过更多菜单中的移动会话操作')
+        row.setAttribute('aria-description', 'Drag to another workspace; keyboard users can use Move session in the more menu')
       }
       if (ws) row.setAttribute('data-dsm-workspace-drop', '')
     })
@@ -4726,16 +4726,16 @@ function installSidebarWorkspaceDrag() {
       //（用户 2026-09-10 报的「说移动成功但还在原工作区」就是这个）。排队时只如实说明。
       if (result && result.queued) {
         await dsmLoadTrashIds()
-        toast(result.notes && result.notes.length ? result.notes.join(' ') : '会话正被 DSH 打开，已排队待移动；重启 DSH 后会自动完成（请先别打开它）。')
+        toast(result.notes && result.notes.length ? result.notes.join(' ') : 'The session is open in DSH, so the move is queued; it completes automatically after DSH restarts (please do not open it first).')
         return
       }
       sessions.set(item.sessionId, { ...item, workspacePath: result.workspacePath || target.path, workspaceTitle: result.workspaceTitle || target.title })
       await dsmLoadTrashIds()
       toast(result && result.already
-        ? `已在「${result.workspaceTitle || target.title}」`
-        : `已移到「${result.workspaceTitle || target.title}」`)
+        ? `Already in "${result.workspaceTitle || target.title}"`
+        : `Moved to "${result.workspaceTitle || target.title}"`)
     } catch (error) {
-      toast('移动失败：' + String((error && error.message) || error))
+      toast('Move failed: ' + String((error && error.message) || error))
     } finally {
       moving = false
       dragging = null
@@ -5000,7 +5000,7 @@ export function apply(ctx) {
   )
   ctx.slots.inject('settings.section', () =>
     ctx.slots.register(
-      { name: 'settings.section', id: 'session-manager', order: 90, label: '会话管理' },
+      { name: 'settings.section', id: 'session-manager', order: 90, label: 'Session manager' },
       (props) => <SessionPanel {...props} workspacesSvc={workspacesSvc} />,
     ),
   )

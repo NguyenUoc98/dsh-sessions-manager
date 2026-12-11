@@ -27,7 +27,7 @@
 // Short aliases (read / trash / restoreTrash / purge / move) are the names the
 // client and the routes use.
 
-const UNSUPPORTED_REASON = '需要 DSH 0.2 或更高版本（会话句柄接口）'
+const UNSUPPORTED_REASON = 'Requires DSH 0.2 or later (session handle API)'
 
 function action(available, reason = null) {
   return { available: !!available, reason: available ? null : reason }
@@ -45,26 +45,26 @@ export function detectCapabilities({ persistence, workspaceRegistry }) {
     && workspaceRegistry.headers && workspaceRegistry.sessionPaths
     && typeof workspaceRegistry.replaceHeaderIndex === 'function')
 
-  const rootReason = '无法从当前 DSH 后端确认会话存储根目录，已停止该操作以保护数据安全'
+  const rootReason = 'Cannot confirm the session storage root directory from the current DSH backend; the operation was stopped to protect data safety'
   const matrix = {
     readInspection: action(handleApi, UNSUPPORTED_REASON),
-    archive: action(!!(workspaceRegistry && typeof workspaceRegistry.archiveSession === 'function'), '当前 DSH 未提供归档接口'),
-    softTrash: action(handleApi, handleApi ? '当前 DSH 无法读取会话，不能安全移入回收站' : UNSUPPORTED_REASON),
+    archive: action(!!(workspaceRegistry && typeof workspaceRegistry.archiveSession === 'function'), 'The current DSH does not provide an archive API'),
+    softTrash: action(handleApi, handleApi ? 'The current DSH cannot read sessions, so moving to Trash cannot be done safely' : UNSUPPORTED_REASON),
     // 恢复不无条件宣称可用：必须能校验底层会话仍存在，否则只会制造一条指向
     // 已消失日志的僵尸条目。
     restoreIndexedSession: action(canVerifyExistence, handleApi
-      ? '当前 DSH 无法校验底层会话是否存在，不能安全恢复'
+      ? 'The current DSH cannot verify whether the underlying session exists, so restoring cannot be done safely'
       : UNSUPPORTED_REASON),
     physicalPurge: action(
       handleApi && handleEraRoot && canVerifyExistence,
       !handleApi ? UNSUPPORTED_REASON : handleEraRoot
-        ? '当前 DSH 版本尚未提供经过验证的安全永久删除能力；移入回收站不会释放磁盘空间'
-        : '无法从当前 DSH 后端确认会话存储根目录，已停止物理删除以保护数据安全',
+        ? 'The current DSH version does not yet provide a verified, safe permanent-deletion capability; moving to Trash will not free up disk space'
+        : 'Cannot confirm the session storage root directory from the current DSH backend; physical deletion was stopped to protect data safety',
     ),
     relocateSession: action(
       handleApi && handleEraRoot && workspaceInternals,
       !handleApi ? UNSUPPORTED_REASON : !workspaceInternals
-        ? '当前 DSH 未提供工作区注册表内部结构，跨工作区移动后无法即时刷新分组'
+        ? 'The current DSH does not expose the internal structure of the workspace registry, so groupings cannot be refreshed immediately after a cross-workspace move'
         : rootReason,
     ),
   }
@@ -83,7 +83,7 @@ export function detectCapabilities({ persistence, workspaceRegistry }) {
 export function requireCapability(capabilities, name) {
   const value = capabilities && capabilities.actions && capabilities.actions[name]
   if (value && value.available) return
-  const error = new Error((value && value.reason) || `当前环境不支持 ${name}`)
+  const error = new Error((value && value.reason) || `The current environment does not support ${name}`)
   error.status = 409
   error.code = 'DSM_CAPABILITY_UNAVAILABLE'
   throw error

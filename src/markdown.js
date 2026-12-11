@@ -102,7 +102,7 @@ function createMarkdownFold(out, header, options) {
           const next = Number.isInteger(data.turn) ? data.turn : null
           if (next !== null && next !== turn) {
             turn = next
-            out.push('', `## 第 ${turn} 轮`)
+            out.push('', `## Turn ${turn}`)
           }
           continue
         }
@@ -112,9 +112,9 @@ function createMarkdownFold(out, header, options) {
           const text = textFromBlocks(blocks)
           const images = imageCountOf(blocks)
           if (!text && images === 0) continue
-          out.push('', '### 用户', '')
+          out.push('', '### User', '')
           if (text) out.push(text)
-          for (let i = 0; i < images; i++) out.push('', `![图片 ${i + 1}](attachment)`)
+          for (let i = 0; i < images; i++) out.push('', `![Image ${i + 1}](attachment)`)
           continue
         }
 
@@ -124,8 +124,8 @@ function createMarkdownFold(out, header, options) {
           const text = textFromBlocks(blocks)
           const reasoning = includeReasoning ? reasoningFromBlocks(blocks) : ''
           if (!text && !reasoning) continue
-          out.push('', '### 助手', '')
-          if (reasoning) out.push('> 思考：' + reasoning.split('\n').join('\n> '), '')
+          out.push('', '### Assistant', '')
+          if (reasoning) out.push('> Thinking: ' + reasoning.split('\n').join('\n> '), '')
           if (text) out.push(text)
           continue
         }
@@ -133,8 +133,8 @@ function createMarkdownFold(out, header, options) {
         if (type === 'tool/call') {
           const name = typeof data.name === 'string' && data.name ? data.name : 'tool'
           const summary = summarizeToolArguments(name, data.arguments)
-          out.push('', `### 工具调用：\`${name}\``, '')
-          out.push(summary ? '```\n' + summary + '\n```' : '（无参数）')
+          out.push('', `### Tool call: \`${name}\``, '')
+          out.push(summary ? '```\n' + summary + '\n```' : '(no arguments)')
           continue
         }
 
@@ -145,7 +145,7 @@ function createMarkdownFold(out, header, options) {
           for (const block of blocks) {
             if (block.type === 'tool-result') text = textFromBlocks(blocksOf(block.content))
           }
-          if (text) out.push('', '<details><summary>工具结果</summary>', '', '```\n' + text.slice(0, 2000) + '\n```', '', '</details>')
+          if (text) out.push('', '<details><summary>Tool result</summary>', '', '```\n' + text.slice(0, 2000) + '\n```', '', '</details>')
         }
       }
     },

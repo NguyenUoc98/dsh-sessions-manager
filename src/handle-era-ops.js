@@ -115,8 +115,8 @@ async function removeSourceDir(sessionDir) {
 // 在 DSH 里点开过的会话都处于被占用状态。runtime 未提供任何能远程释放该所有权
 // 的公共 API（无 unloadSession / closeSession / evict），因此插件不能替用户解锁，
 // 只能如实说明可操作的自救路径，并靠「重试」让用户切走会话后原地再试一次。
-const BUSY_MOVE_MESSAGE = '会话正被 DSH 打开，暂时无法移动；请重启 DSH 后再试。'
-const BUSY_PURGE_MESSAGE = '会话正被 DSH 打开，暂时无法彻底删除；请重启 DSH 后再试。'
+const BUSY_MOVE_MESSAGE = 'The session is open in DSH and cannot be moved for now; restart DSH and try again.'
+const BUSY_PURGE_MESSAGE = 'The session is open in DSH and cannot be permanently deleted for now; restart DSH and try again.'
 
 function conflictError(message) {
   const error = new Error(message)
@@ -191,7 +191,7 @@ export async function ensureNoActiveWriter(sp, sid) {
 export async function purgeSessionArtifacts(sp, sid, header) {
   const artifacts = await locateSessionArtifacts(sp, header)
   if (!artifacts) {
-    const error = new Error('无法定位该会话的物理日志目录，已停止永久删除')
+    const error = new Error('Could not locate the physical log directory of this session; permanent delete stopped')
     error.status = 409
     throw error
   }
@@ -210,7 +210,7 @@ export async function purgeSessionArtifacts(sp, sid, header) {
     // 与「规范 generation 在位」都已在 locateSessionArtifacts 验证过。
     await rm(artifacts.sessionDir, { recursive: true, force: true })
   } catch (e) {
-    const error = new Error('删除会话日志失败：' + String((e && e.message) || e))
+    const error = new Error('Failed to delete the session log: ' + String((e && e.message) || e))
     error.status = 500
     throw error
   }
@@ -218,7 +218,7 @@ export async function purgeSessionArtifacts(sp, sid, header) {
   if (typeof sp.stat === 'function') {
     const after = await sp.stat(sid).catch(() => undefined)
     if (after) {
-      const error = new Error('删除后官方 stat 仍能看到该会话，已中止（目录可能被并发重建）')
+      const error = new Error('After deletion the official stat still sees this session; aborted (the directory may have been recreated concurrently)')
       error.status = 500
       throw error
     }
@@ -231,12 +231,12 @@ export async function purgeSessionArtifacts(sp, sid, header) {
 async function relocateRewrittenBackup({ sid, canonical, backupLogPath, artifacts }) {
   const original = await readFile(backupLogPath)
   const frames = scanZstdFrames(original).frames
-  if (frames.length === 0) throw new Error('移动前校验失败：会话日志没有完整 zstd 帧')
+  if (frames.length === 0) throw new Error('Pre-move validation failed: the session log has no complete zstd frame')
   const rewritten = rewriteFrame0CwdInMemory(original, canonical)
   const rewrittenFrames = scanZstdFrames(rewritten).frames
-  if (rewrittenFrames.length !== frames.length) throw new Error('移动后校验失败：会话日志帧数发生变化')
+  if (rewrittenFrames.length !== frames.length) throw new Error('Post-move validation failed: the session log frame count changed')
   if (!original.subarray(frames[0].end).equals(rewritten.subarray(rewrittenFrames[0].end))) {
-    throw new Error('移动后校验失败：会话事件内容发生变化')
+    throw new Error('Post-move validation failed: the session event content changed')
   }
   const targetDir = deriveSessionDir(artifacts.root, canonical, sid)
   await mkdir(targetDir, { recursive: true })
@@ -271,12 +271,12 @@ export async function moveSessionToCwd({ sp, sid, header, canonical, events = []
   }
   const artifacts = await locateSessionArtifacts(sp, header)
   if (!artifacts) {
-    const error = new Error('无法定位该会话的物理日志，已停止移动')
+    const error = new Error('Could not locate the physical log of this session; move stopped')
     error.status = 409
     throw error
   }
   if (probeError) {
-    const error = new Error('无法确认该会话是否正被写入，已停止移动：' + String((probeError && probeError.message) || probeError))
+    const error = new Error('Could not confirm whether the session is being written to; move stopped: ' + String((probeError && probeError.message) || probeError))
     error.status = 409
     throw error
   }
@@ -289,7 +289,7 @@ export async function moveSessionToCwd({ sp, sid, header, canonical, events = []
     try { sourceBytes = (await stat(artifacts.logPath)).size } catch (e) { sourceBytes = null }
     if (sourceBytes !== null && sourceBytes > HEADER_ONLY_MAX) {
       const error = new Error(
-        `移动前校验失败：源日志有 ${sourceBytes} 字节但读到 0 条事件（读取链路异常），已停止移动以免丢失会话内容。`,
+        `Pre-move validation failed: the source log has ${sourceBytes} bytes but 0 events were read (read path is broken); move stopped to avoid losing session content.`,
       )
       error.status = 409
       error.code = 'DSM_MOVE_EMPTY_READ'
@@ -302,7 +302,7 @@ export async function moveSessionToCwd({ sp, sid, header, canonical, events = []
   const siblings = await cleanSiblingCopies(artifacts.root, sid, artifacts.sessionDir, artifacts.generationVersion)
   if (siblings.real.length > 0) {
     const error = new Error(
-      '无法移动：在其他工作区目录发现同一会话的日志副本，请先确认保留哪一份：\n' +
+      'Cannot move: a log copy of the same session was found in another workspace directory; decide which copy to keep first:\n' +
       siblings.real.map((p) => '· ' + p).join('\n')
     )
     error.status = 409
@@ -359,13 +359,13 @@ export async function moveSessionToCwd({ sp, sid, header, canonical, events = []
       }
     }
     // 官方视角校验：新 cwd 必须生效；事件数一致（snapshot.eventCount 缺省时跳过）。
-    if (typeof sp.stat !== 'function') throw new Error('移动后无法校验：后端未提供 stat')
+    if (typeof sp.stat !== 'function') throw new Error('Cannot validate after move: the backend does not provide stat')
     const after = await sp.stat(sid)
     if (!after || !after.header || after.header.cwd !== canonical) {
-      throw new Error('移动后校验失败：会话工作目录未正确更新')
+      throw new Error('Post-move validation failed: the session working directory was not updated correctly')
     }
     if (Number.isSafeInteger(after.eventCount) && events.length > 0 && after.eventCount !== events.length) {
-      throw new Error(`移动后校验失败：事件数不一致（源 ${events.length}，副本 ${after.eventCount}）`)
+      throw new Error(`Post-move validation failed: event counts differ (source ${events.length}, copy ${after.eventCount})`)
     }
   } catch (e) {
     // 回滚：清掉目标目录里的半成品，把整个源目录移回原位（多代日志一起复原）。
@@ -374,7 +374,7 @@ export async function moveSessionToCwd({ sp, sid, header, canonical, events = []
     try { await mkdir(dirname(artifacts.sessionDir), { recursive: true }) } catch (_) {}
     try { await rename(backupDir, artifacts.sessionDir) } catch (_) {}
     if (e && e.status) throw e
-    const error = new Error('移动会话日志失败：' + String((e && e.message) || e))
+    const error = new Error('Failed to move the session log: ' + String((e && e.message) || e))
     error.status = 500
     throw error
   }

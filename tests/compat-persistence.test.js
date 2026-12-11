@@ -209,7 +209,7 @@ test('rejects an invalid handle and closes what it got', async () => {
     async list() { return [] },
     async open() { return { header: { id: 'x' }, async close() { closed++ } } }, // no read
   })
-  await assert.rejects(adapter.inspectSession('x'), /无效的 SessionHandle/)
+  await assert.rejects(adapter.inspectSession('x'), /invalid SessionHandle/)
   assert.equal(closed, 1)
 })
 

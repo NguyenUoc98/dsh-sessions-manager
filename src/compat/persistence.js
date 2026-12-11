@@ -44,7 +44,7 @@ function normalizeReadResult(events) {
   if (typeof events === 'object' && Array.isArray(events.events)) return events.events
   if (typeof events[Symbol.iterator] === 'function') return [...events]
   const error = new Error(
-    'DSH 会话读取返回了无法识别的结构（runtime 接口可能已变更），已停止解析以免误判为空：' +
+    'DSH session read returned an unrecognized structure (the runtime API may have changed); parsing stopped to avoid misreading it as empty: ' +
     Object.prototype.toString.call(events),
   )
   error.code = 'DSM_READ_SHAPE_UNKNOWN'
@@ -108,7 +108,7 @@ export function createPersistenceAdapter(service) {
   // the surrounding try/finally in the chunk drivers below is authoritative.
   async function readChunk(handle, offset, length, signal) {
     if (signal && signal.aborted) {
-      const error = new Error('会话读取已取消')
+      const error = new Error('Session read cancelled')
       error.code = 'DSM_READ_ABORTED'
       throw error
     }
@@ -120,11 +120,11 @@ export function createPersistenceAdapter(service) {
   // handle itself so every code path (success, mid-chunk throw, abort) closes
   // it exactly once in `finally`.
   async function readChunks(id, { offset = 0, chunkSize = DEFAULT_CHUNK, signal, onEvents }) {
-    if (!hasHandle) throw new Error('需要 DSH 0.2 或更高版本（会话句柄接口）')
+    if (!hasHandle) throw new Error('Requires DSH 0.2 or later (session handle API)')
     const handle = await service.open(id, 'read')
     if (!handle || typeof handle.read !== 'function' || typeof handle.close !== 'function') {
       await closeQuietly(handle)
-      throw new Error('DSH 返回了无效的 SessionHandle')
+      throw new Error('DSH returned an invalid SessionHandle')
     }
     let cursor = Number.isSafeInteger(offset) && offset >= 0 ? offset : 0
     let total = 0
@@ -154,7 +154,7 @@ export function createPersistenceAdapter(service) {
     const chunkSize = Number.isSafeInteger(opts.chunkSize) && opts.chunkSize > 0 ? opts.chunkSize : DEFAULT_CHUNK
     // 取消发生在 open 之前：连 handle 都不去开。
     if (opts.signal && opts.signal.aborted) {
-      const error = new Error('会话读取已取消')
+      const error = new Error('Session read cancelled')
       error.code = 'DSM_READ_ABORTED'
       throw error
     }

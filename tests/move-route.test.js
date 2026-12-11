@@ -257,7 +257,7 @@ test('move refuses with 409 when another dir holds a same-generation copy of the
   const { status, body } = await call('/archived-sessions/move', { sessionId: 'mv-1', targetPath: join(root, 'ws-old') })
   assert.equal(status, 409)
   assert.equal(body.code, 'DSM_SESSION_DUP_LOG')
-  assert.ok(body.error.includes('确认保留'), `error must be readable, got: ${body.error}`)
+  assert.ok(body.error.includes('decide which copy to keep'), `error must be readable, got: ${body.error}`)
   // 同代副本原样保留（绝不擅删疑似数据）。
   assert.equal(existsSync(dupLog), true, 'same-generation duplicate log must be kept for manual inspection')
 })
@@ -275,7 +275,7 @@ test('move reclaims a superseded (older-generation) copy in another dir and repo
   const { status, body } = await call('/archived-sessions/move', { sessionId: 'mv-1', targetPath: join(root, 'ws-old') })
   assert.equal(status, 200, `expected success, got ${status}: ${JSON.stringify(body)}`)
   assert.equal(existsSync(dupDir), false, 'reclaimed stale copy dir must be gone')
-  assert.ok(Array.isArray(body.notes) && body.notes.some((n) => /回收/.test(n)), `expected reclaim note, got ${JSON.stringify(body.notes)}`)
+  assert.ok(Array.isArray(body.notes) && body.notes.some((n) => /reclaimed/.test(n)), `expected reclaim note, got ${JSON.stringify(body.notes)}`)
 })
 
 test('a session held by another writer is queued instead of failing, and can be cancelled', async () => {
@@ -296,7 +296,7 @@ test('a session held by another writer is queued instead of failing, and can be 
     assert.equal(body.queued, true)
     assert.equal(body.moved, false)
     // 断言语义而非逐字文案：排队提示必须说明「已排队」并给出可操作的自救路径（重启 DSH）。
-    assert.ok(body.notes.some((n) => /已排队/.test(n) && /重启/.test(n)), `expected queue note, got ${JSON.stringify(body.notes)}`)
+    assert.ok(body.notes.some((n) => /Queued/.test(n) && /restart/.test(n)), `expected queue note, got ${JSON.stringify(body.notes)}`)
 
     const listed = await call('/archived-sessions/pending-moves', {})
     assert.equal(listed.status, 200)

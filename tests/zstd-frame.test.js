@@ -50,7 +50,7 @@ test('findZstdFrameStarts: locates every frame of a well-formed log', () => {
 test('findZstdFrameStarts: rejects junk after a complete frame instead of guessing', () => {
   const realFrame = zlib.zstdCompressSync(Buffer.from(JSON.stringify(sessionHeader()) + '\n'))
   const buf = Buffer.concat([realFrame, Buffer.from('not a zstd frame at all'), MAGIC_BYTES, Buffer.from('tail')])
-  assert.throws(() => findZstdFrameStarts(buf), /magic 无效/)
+  assert.throws(() => findZstdFrameStarts(buf), /invalid zstd magic/)
 })
 
 test('findZstdFrameStarts: ignores a bare trailing magic', () => {
@@ -128,7 +128,7 @@ test('rewriteFrame0Cwd: rejects a corrupted frame0 instead of baking it in', () 
 
   assert.throws(
     () => rewriteFrame0CwdInMemory(corrupted, '/workspaces/beta'),
-    /帧0 不是 session header/,
+    /frame 0 is not a session header/,
     'must refuse to rewrite a non-session frame0',
   )
 })
@@ -136,7 +136,7 @@ test('rewriteFrame0Cwd: rejects a corrupted frame0 instead of baking it in', () 
 test('rewriteFrame0Cwd: rejects a log with no decodable zstd frame', () => {
   assert.throws(
     () => rewriteFrame0CwdInMemory(Buffer.from('plain text, not zstd'), '/workspaces/beta'),
-    /无完整 zstd 帧|magic 无效/,
+    /no complete zstd frame|invalid zstd magic/,
   )
 })
 

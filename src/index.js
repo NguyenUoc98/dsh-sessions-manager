@@ -112,7 +112,7 @@ function isSafeSessionId(value) {
 
 function requireSessionId(value) {
   if (!isSafeSessionId(value)) {
-    const error = new Error('无效的 sessionId')
+    const error = new Error('Invalid sessionId')
     error.status = 400
     throw error
   }
@@ -725,7 +725,7 @@ export function apply(ctx) {
     } catch (e) { /* best-effort */ }
     // Record in the trash index only — the log stays in its workspace dir.
     if (!header && !removedPath) {
-      const error = new Error('找不到该会话')
+      const error = new Error('Session not found')
       error.status = 404
       throw error
     }
@@ -861,9 +861,9 @@ export function apply(ctx) {
     if (!exists) {
       const store = await readTrashStore()
       if (store.purgedSessionIds.map(String).includes(sid)) {
-        return { ok: false, status: 410, code: 'DSM_SESSION_PURGED', message: '该会话已彻底删除，无法从回收站恢复' }
+        return { ok: false, status: 410, code: 'DSM_SESSION_PURGED', message: 'This session has been permanently deleted and cannot be restored from Trash' }
       }
-      return { ok: false, status: 409, code: 'DSM_SESSION_MISSING', message: '底层会话已不存在（可能被外部删除或重建），无法恢复' }
+      return { ok: false, status: 409, code: 'DSM_SESSION_MISSING', message: 'The underlying session no longer exists (it may have been deleted or rebuilt externally), so it cannot be restored' }
     }
     // 软删除把日志留在原工作区目录；originalPath 消失 = 外部破坏。
     // 无法核验（无 locate / 无记录）时放行但如实标注。
@@ -893,7 +893,7 @@ export function apply(ctx) {
         }
       }
       if (!existsOnDisk) {
-        return { ok: false, status: 409, code: 'DSM_SESSION_LOG_MISSING', message: '回收站索引仍记录该会话，但其日志文件已消失（可能被外部移动或删除）' }
+        return { ok: false, status: 409, code: 'DSM_SESSION_LOG_MISSING', message: 'The Trash index still lists this session, but its log file is gone (it may have been moved or deleted externally)' }
       }
       verified = true
     }
@@ -917,12 +917,12 @@ export function apply(ctx) {
       const entry = store.items.find((t) => String(t.sessionId) === sid)
       if (!entry) {
         if (store.purgedSessionIds.map(String).includes(sid)) {
-          const error = new Error('该会话已彻底删除，无法从回收站恢复')
+          const error = new Error('This session has been permanently deleted and cannot be restored from Trash')
           error.status = 410
           error.code = 'DSM_SESSION_PURGED'
           throw error
         }
-        const error = new Error('回收站中找不到该会话（可能已恢复过）')
+        const error = new Error('Session not found in Trash (it may have been restored already)')
         error.status = 404
         error.code = 'DSM_TRASH_NOT_FOUND'
         throw error
@@ -956,7 +956,7 @@ export function apply(ctx) {
     let purged = false
     await mutateTrash(async (store) => {
       const entry = store.items.find((t) => String(t.sessionId) === sid)
-      if (!entry) { const error = new Error('回收站中找不到该会话'); error.status = 404; throw error }
+      if (!entry) { const error = new Error('Session not found in Trash'); error.status = 404; throw error }
       let target = null
       let locatedHeader = null
       try {
@@ -991,7 +991,7 @@ export function apply(ctx) {
         if (ok) target = entry.originalPath
       }
       if (!target) {
-        const error = new Error('无法确认该会话的物理日志位置（日志可能已被外部移动或删除），已停止永久删除')
+        const error = new Error('Cannot confirm the physical log location of this session (the log may have been moved or deleted externally); permanent deletion was stopped')
         error.status = 409
         error.code = 'DSM_SESSION_LOG_MISSING'
         throw error
@@ -1004,7 +1004,7 @@ export function apply(ctx) {
       // before any unlink.
       const targetOwnsSession = pathOwnsSession(target, sid)
       if (target && !targetOwnsSession) {
-        const error = new Error('日志路径与会话 ID 不匹配，已停止永久删除')
+        const error = new Error('The log path does not match the session ID; permanent deletion was stopped')
         error.status = 409
         throw error
       }
@@ -1022,7 +1022,7 @@ export function apply(ctx) {
         const liveSession = sessions && sessions.get && sessions.get(sid)
         if (liveSession && typeof sessions.flush === 'function') await sessions.flush(liveSession)
         const entered = sessions && sessions.store && sessions.store.get && sessions.store.get(sid)
-        if (liveSession && (!entered || typeof entered.detach !== 'function')) throw new Error('宿主未提供 live Session detach 能力')
+        if (liveSession && (!entered || typeof entered.detach !== 'function')) throw new Error('The host does not provide the live Session detach capability')
         if (entered && typeof entered.detach === 'function') entered.detach()
         // session/disposed starts an asynchronous persistence retirement. Wait
         // for it before unlinking, otherwise its final drain can race the file
@@ -1031,7 +1031,7 @@ export function apply(ctx) {
         const retirement = sp && sp.retirements && sp.retirements.get && sp.retirements.get(sid)
         if (retirement && typeof retirement.then === 'function') await retirement
       } catch (e) {
-        const error = new Error('无法从宿主内存移除会话，已停止永久删除：' + String((e && e.message) || e))
+        const error = new Error('Cannot remove the session from host memory; permanent deletion was stopped: ' + String((e && e.message) || e))
         error.status = 409
         throw error
       }
@@ -1040,7 +1040,7 @@ export function apply(ctx) {
         // 内部复用与移动同一套路径守卫；删除失败会带 status 冒泡。
         await purgeSessionArtifacts(sp, sid, locatedHeader)
       } else if (target) {
-        try { await unlink(target) } catch (e) { if (e && e.code !== 'ENOENT') throw new Error('删除文件失败：' + String((e && e.message) || e)) }
+        try { await unlink(target) } catch (e) { if (e && e.code !== 'ENOENT') throw new Error('Failed to delete the file: ' + String((e && e.message) || e)) }
         // legacy 布局：同一会话目录里可能并存多代日志（session.jsonl.zstd 与
         // session.v3.jsonl.zstd，见 issue #22 的实测）。只删最高代会让 DSH 回退
         // 读到旧代，等于没删。这里把同目录其它代际一并清掉。
@@ -1070,7 +1070,7 @@ export function apply(ctx) {
           // 回滚 tombstone：条目要留在回收站里可重试，且不能被判成「已彻底删除」。
           store.purgedSessionIds = store.purgedSessionIds.filter((id) => String(id) !== sid)
           try { await writeTrashStore(store) } catch (e) { /* 回滚失败时条目仍在，下次重试 */ }
-          const error = new Error('日志文件仍在磁盘上，彻底删除未完成；回收站条目已保留，可重试')
+          const error = new Error('The log file is still on disk; permanent deletion did not complete. The Trash entry has been kept so you can retry')
           error.status = 409
           error.code = 'DSM_PURGE_INCOMPLETE'
           throw error
@@ -1087,7 +1087,7 @@ export function apply(ctx) {
       store.items = store.items.filter((t) => String(t.sessionId) !== sid)
       purged = true
     })
-    if (!purged) throw new Error('彻底删除失败')
+    if (!purged) throw new Error('Permanent deletion failed')
     // 星标清理必须 await。原先这里是浮动写入（`stars.removeIds([sid]).catch(...)`）：
     // 删除结果先返回、星标文件随后才落地，正好会撞上调用方（或测试 teardown）已开始的
     // 状态目录清理 → `ENOTEMPTY: rmdir .../state`（全量测试里约 1/4 概率偶发失败）。
@@ -1104,7 +1104,7 @@ export function apply(ctx) {
     if (next === undefined) return (await readTrashStore()).settings
     const days = Number(next.retentionDays)
     if (!Number.isInteger(days) || ![0, 7, 30, 90].includes(days)) {
-      const error = new Error('retentionDays 仅支持 0、7、30、90')
+      const error = new Error('retentionDays only supports 0, 7, 30, 90')
       error.status = 400
       throw error
     }
@@ -1135,7 +1135,7 @@ export function apply(ctx) {
   // the session half-moved.
 
   async function moveTargetWorkspace(rawPath) {
-    if (typeof rawPath !== 'string' || !rawPath.trim()) throw new Error('缺少目标工作区路径')
+    if (typeof rawPath !== 'string' || !rawPath.trim()) throw new Error('Missing target workspace path')
     let p = String(rawPath).trim()
     if (p.startsWith('~/')) p = join(homedir(), p.slice(2))
     if (!isAbsolute(p)) p = join(homedir(), p)
@@ -1159,13 +1159,13 @@ export function apply(ctx) {
     const activeIds = getActiveSessionIds(ctx, activeTracker)
     const activeId = activeIds.values().next().value != null ? activeIds.values().next().value : null
     if (activeIds.has(String(sid)) || (activeId != null && String(activeId) === String(sid))) {
-      const error = new Error('会话正被 DSH 打开，暂时无法移动；请重启 DSH 后再试。')
+      const error = new Error('The session is open in DSH and cannot be moved for now; restart DSH and try again.')
       error.status = 409
       error.code = 'DSM_SESSION_BUSY'
       throw error
     }
     const r = await persistence.readSession(sid, 0)
-    if (!r || !r.meta) throw new Error('无法读取该会话的日志')
+    if (!r || !r.meta) throw new Error('Cannot read the log of this session')
     const meta = r.meta
     const events = r.events
     const oldCwd = meta.cwd || null
@@ -1220,26 +1220,26 @@ export function apply(ctx) {
         await mkdir(dirname(newPath), { recursive: true })
         try {
           await stat(newPath)
-          throw new Error('移动失败：目标位置已存在同名会话日志')
+          throw new Error('Move failed: a session log with the same name already exists at the destination')
         } catch (e) {
           if (e && e.code !== 'ENOENT') throw e
         }
         await rename(oldPath, backupPath) // keep the original byte-identical until verification succeeds
         const original = await readFile(backupPath)
         const originalFrames = scanZstdFrames(original).frames
-        if (originalFrames.length === 0) throw new Error('移动前校验失败：会话日志没有完整 zstd 帧')
+        if (originalFrames.length === 0) throw new Error('Pre-move validation failed: the session log has no complete zstd frame')
         const rewritten = rewriteFrame0CwdInMemory(original, canonical)
         const rewrittenFrames = scanZstdFrames(rewritten).frames
-        if (rewrittenFrames.length !== originalFrames.length) throw new Error('移动后校验失败：会话日志帧数发生变化')
+        if (rewrittenFrames.length !== originalFrames.length) throw new Error('Post-move validation failed: the session log frame count changed')
         const originalTail = original.subarray(originalFrames[0].end)
         const rewrittenTail = rewritten.subarray(rewrittenFrames[0].end)
-        if (!originalTail.equals(rewrittenTail)) throw new Error('移动后校验失败：会话事件内容发生变化')
+        if (!originalTail.equals(rewrittenTail)) throw new Error('Post-move validation failed: the session event content changed')
         await writeFile(stagedPath, rewritten, { mode: 0o600 })
         await rename(stagedPath, newPath)
         destinationInstalled = true
         await unlink(backupPath)
         const keptInSource = await cleanupMovedSourceDir(dirname(oldPath))
-        if (keptInSource.length > 0) moveNotes.push(`源目录未能清理干净（残留 ${keptInSource.join('、')}），若后续移动报“duplicate”请手动清空该目录。`)
+        if (keptInSource.length > 0) moveNotes.push(`The source directory could not be cleaned up completely (leftovers: ${keptInSource.join(', ')}). If a later move reports "duplicate", please empty that directory manually.`)
       } catch (e) {
         try { await unlink(stagedPath) } catch (_) {}
         if (destinationInstalled) { try { await unlink(newPath) } catch (_) {} }
@@ -1287,20 +1287,20 @@ export function apply(ctx) {
       if (stat1 && stat1.revision) {
         const stat2 = await persistence.statSession(sid)
         if (stat2 && stat2.revision !== stat1.revision) {
-          throw new Error('该会话在移动准备期间发生了变化，请稍后重试。')
+          throw new Error('This session changed while the move was being prepared. Please try again later.')
         }
       }
       try {
         const movedHandle = await moveSessionToCwd({ sp, sid, header: meta, canonical, events, inheritedEventCount: r.inheritedEventCount })
         if (movedHandle && Array.isArray(movedHandle.reclaimedSiblings) && movedHandle.reclaimedSiblings.length > 0) {
-          moveNotes.push(`已顺带回收 ${movedHandle.reclaimedSiblings.length} 处被取代的旧代日志副本（历史移动残留），避免同一会话在多目录重复。`)
+          moveNotes.push(`Also reclaimed ${movedHandle.reclaimedSiblings.length} superseded old-generation log copies (leftovers from earlier moves), so the same session does not appear in multiple directories.`)
         }
         if (movedHandle && movedHandle.sourceCleanup && movedHandle.sourceCleanup.cleaned === false) {
-          moveNotes.push(`源目录未能清理干净（残留 ${movedHandle.sourceCleanup.leftover.join('、')}），若后续移动报“duplicate”请手动清空该目录。`)
+          moveNotes.push(`The source directory could not be cleaned up completely (leftovers: ${movedHandle.sourceCleanup.leftover.join(', ')}). If a later move reports "duplicate", please empty that directory manually.`)
         }
       } catch (e) {
         if (e && e.status) throw e
-        throw new Error('移动会话日志失败：' + String((e && e.message) || e))
+        throw new Error('Failed to move the session log: ' + String((e && e.message) || e))
       }
     } else if (isOpen) {
       // Live session: relocate the on-disk log (rewriting frame0's cwd to the
@@ -1309,7 +1309,7 @@ export function apply(ctx) {
       // disk, and WorkspaceEntity.sessionIds filters by that exact cwd. A bare
       // rename would leave frame0 pointing at the old workspace, so reindex /
       // restart would keep attributing the session to the wrong workspace.
-      if (!await relocateLog(meta, newHeader)) throw new Error('移动失败：无法确认会话日志已迁移到目标工作区')
+      if (!await relocateLog(meta, newHeader)) throw new Error('Move failed: cannot confirm that the session log was migrated to the target workspace')
       // Redirect the persistence state's cwd so future appends land in newPath.
       try {
         const st = sp.states && sp.states.get && sp.states.get(sid)
@@ -1331,32 +1331,32 @@ export function apply(ctx) {
 
       if (typeof sp.create !== 'function' || typeof sp.append !== 'function') {
         // No create primitive: must relocate the existing log directly.
-        if (!await relocateLog(meta, newHeader)) throw new Error('移动失败：无法确认会话日志已迁移到目标工作区')
+        if (!await relocateLog(meta, newHeader)) throw new Error('Move failed: cannot confirm that the session log was migrated to the target workspace')
       } else {
         const backupPath = oldPath ? `${oldPath}.move-backup-${Date.now()}` : null
-        if (backupPath) { try { await rename(oldPath, backupPath) } catch (e) { if (e && e.code !== 'ENOENT') throw new Error('移动失败：无法备份旧的会话日志') } }
+        if (backupPath) { try { await rename(oldPath, backupPath) } catch (e) { if (e && e.code !== 'ENOENT') throw new Error('Move failed: cannot back up the old session log') } }
         const restore = async () => { if (backupPath) { try { await rename(backupPath, oldPath) } catch (_) {} } }
         try {
           await sp.create(newHeader)
           await sp.append(sid, events)
           const check = await persistence.readSession(sid, 0)
           if (!check || !check.meta || check.meta.cwd !== canonical) {
-            throw new Error('移动后校验失败：会话工作目录未正确更新')
+            throw new Error('Post-move validation failed: the session working directory was not updated correctly')
           }
           if (backupPath) { try { await unlink(backupPath) } catch (e) {} }
           if (oldPath) {
             const keptInSource = await cleanupMovedSourceDir(dirname(oldPath))
-            if (keptInSource.length > 0) moveNotes.push(`源目录未能清理干净（残留 ${keptInSource.join('、')}），若后续移动报“duplicate”请手动清空该目录。`)
+            if (keptInSource.length > 0) moveNotes.push(`The source directory could not be cleaned up completely (leftovers: ${keptInSource.join(', ')}). If a later move reports "duplicate", please empty that directory manually.`)
           }
         } catch (e) {
           if (ALREADY_EXISTS_RE.test(String((e && e.message) || e))) {
             // Collision: the session is already materialized in states (archived
             // or previously opened). Fall back to physically relocating the log.
             await restore()
-            if (!await relocateLog(meta, newHeader)) throw new Error('移动失败：无法确认会话日志已迁移到目标工作区')
+            if (!await relocateLog(meta, newHeader)) throw new Error('Move failed: cannot confirm that the session log was migrated to the target workspace')
           } else {
             await restore()
-            throw new Error('移动会话日志失败：' + String((e && e.message) || e))
+            throw new Error('Failed to move the session log: ' + String((e && e.message) || e))
           }
         }
       }
@@ -1392,7 +1392,7 @@ export function apply(ctx) {
       try { return target.sessionIds.includes(sid) } catch (e) { return false }
     })()
     if (!verified) {
-      throw new Error('移动后校验失败：会话未出现在目标工作区，请重试或重启 DSH。')
+      throw new Error('Post-move check failed: the session did not appear in the target workspace. Please retry or restart DSH.')
     }
 
     return {
@@ -1410,7 +1410,7 @@ export function apply(ctx) {
   // API；在占用期硬搬目录会让在写者继续写旧 inode 并在旧路径重建空壳。因此占用时
   // 只登记排队，等宿主释放（session/disposed）或下次插件
   // 启动时（会话尚未被打开）自动完成。
-  const QUEUE_NOTE = '已排队：该会话正被 DSH 打开（写所有权只在 DSH 退出时释放）。重启 DSH 时会自动完成，请先别打开它。'
+  const QUEUE_NOTE = 'Queued: this session is currently open in DSH (write ownership is released only when DSH exits). It will be completed automatically when you restart DSH; please do not open it before then.'
 
   function isBusyError(e) {
     if (!e) return false
@@ -1449,7 +1449,7 @@ export function apply(ctx) {
           await pendingMoves.remove([item.sessionId])
           metaCache.invalidate(item.sessionId)
           moved++
-          notes.push(`排队中的移动已完成：${String(item.sessionId).slice(0, 18)}…`)
+          notes.push(`Queued move completed: ${String(item.sessionId).slice(0, 18)}…`)
           // T2：通知落盘失败不吞掉移动结果本身（队列项已删，回滚代价不值——
           // 保留 console.warn 作最后兜底，这是刻意接受的静默缺口）。
           try { await moveNotices.append({ kind: 'moved', sessionId: item.sessionId, targetPath: item.targetPath, at: Date.now() }) } catch (e) { /* best-effort */ }
@@ -1458,7 +1458,7 @@ export function apply(ctx) {
           if (Date.now() - bootedAt < BOOT_WARMUP_MS) continue // boot 期未就绪：不记失败
           const bumped = await pendingMoves.bumpAttempts(item.sessionId)
           if (bumped && bumped.dropped) {
-            notes.push(`排队中的移动多次失败已放弃：${String(item.sessionId).slice(0, 18)}…（${String((e && e.message) || e)}）`)
+            notes.push(`Queued move failed repeatedly and was abandoned: ${String(item.sessionId).slice(0, 18)}… (${String((e && e.message) || e)})`)
             try { await moveNotices.append({ kind: 'abandoned', sessionId: item.sessionId, targetPath: item.targetPath, at: Date.now(), attempts: bumped.attempts, reason: String((e && e.message) || e).split('\n')[0] }) } catch (err) { /* best-effort */ }
           }
         }
@@ -1775,7 +1775,7 @@ export function apply(ctx) {
     if (!usage.hasActivityData) {
       return {
         ok: true, skipped: 'no-activity-data', archived: 0,
-        note: '当前 DSH 版本未提供可靠的最后活跃时间，自动归档已跳过；不会基于猜测归档任何会话。',
+        note: 'The current DSH version does not provide a reliable last-active time, so auto-archive was skipped; no session is archived based on a guess.',
       }
     }
     const candidates = pickInactiveCandidates(items, {
@@ -2105,7 +2105,7 @@ export function apply(ctx) {
       try { (Array.isArray(live.events) ? [...live.events] : []).forEach(absorb) } catch (e) { /* empty */ }
     } else {
       const summary = await persistence.inspectSession(sid, { signal, onEvents: (batch) => { for (const ev of batch) absorb(ev) } })
-      if (!summary || !summary.meta) throw new Error('找不到该会话的记录（会话不存在）')
+      if (!summary || !summary.meta) throw new Error('No record found for this session (the session does not exist)')
       meta = summary.meta
     }
     stats.turns = turnSeen.size
@@ -2708,7 +2708,7 @@ export function apply(ctx) {
               onEvents: (batch) => builder.addEvents(batch),
             })
             if (!summary || !summary.meta) {
-              const error = new Error('无法读取该会话的日志')
+              const error = new Error('Cannot read the log of this session')
               error.status = 404
               throw error
             }
@@ -2948,7 +2948,7 @@ export function apply(ctx) {
           json(res, {
             moved,
             failed,
-            ...(queued.length > 0 ? { queued, notes: [`${queued.length} 个会话已排队（正被 DSH 打开），重启 DSH 后会自动完成；重启后请先别打开它们。`] } : {}),
+            ...(queued.length > 0 ? { queued, notes: [`${queued.length} sessions were queued (they are open in DSH) and will be completed automatically after you restart DSH; please do not open them right after restarting.`] } : {}),
           })
         } catch (e) {
           json(res, { ok: false, code: e && e.code, error: String((e && e.message) || e) }, errorStatus(e))

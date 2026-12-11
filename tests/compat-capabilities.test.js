@@ -28,7 +28,7 @@ test('SessionHandle shape: root derivable enables purge/move, otherwise degrade 
   assert.equal(gated.actions.softTrash.available, true)
   assert.equal(gated.actions.physicalPurge.available, false)
   assert.equal(gated.actions.relocateSession.available, false)
-  assert.match(gated.actions.physicalPurge.reason, /存储根目录/)
+  assert.match(gated.actions.physicalPurge.reason, /storage root directory/)
   // restore 不再无条件宣称可用，但 stat 存在 → 可校验 → 可用
   assert.equal(gated.actions.restoreIndexedSession.available, true)
 
@@ -50,7 +50,7 @@ test('SessionHandle shape: root derivable enables purge/move, otherwise degrade 
   })
   assert.equal(noRegistry.actions.physicalPurge.available, true)
   assert.equal(noRegistry.actions.relocateSession.available, false)
-  assert.match(noRegistry.actions.relocateSession.reason, /工作区注册表/)
+  assert.match(noRegistry.actions.relocateSession.reason, /workspace registry/)
 })
 
 test('restoreIndexedSession is unavailable when existence cannot be verified', () => {

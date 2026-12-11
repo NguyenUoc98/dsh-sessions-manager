@@ -167,7 +167,7 @@ export function createTagIndex(options = {}) {
       if (!store.tags.some((t) => t.id === id)) return id
     }
     // Astronomically unreachable; honest failure beats a duplicate id.
-    return tagError('无法生成标签 id（随机碰撞异常）', 500, 'DSM_TAG_ID_COLLISION')
+    return tagError('Could not generate a tag id (random collision error)', 500, 'DSM_TAG_ID_COLLISION')
   }
 
   /**
@@ -178,11 +178,11 @@ export function createTagIndex(options = {}) {
    */
   async function create(rawName) {
     const name = normalizeTagName(rawName)
-    if (name === null) tagError(`标签名无效（非空、不含斜杠、不超过 ${MAX_TAG_NAME} 个字符）`, 400, 'DSM_TAG_NAME_INVALID')
+    if (name === null) tagError(`Invalid tag name (non-empty, no slashes, at most ${MAX_TAG_NAME} characters)`, 400, 'DSM_TAG_NAME_INVALID')
     const key = nameKey(name)
     return mutate((store) => {
-      if (store.tags.some((t) => nameKey(t.name) === key)) tagError('同名标签已存在', 409, 'DSM_TAG_EXISTS')
-      if (store.tags.length >= MAX_TAGS) tagError(`标签总数已达上限（${MAX_TAGS}）`, 409, 'DSM_TAG_LIMIT')
+      if (store.tags.some((t) => nameKey(t.name) === key)) tagError('A tag with the same name already exists', 409, 'DSM_TAG_EXISTS')
+      if (store.tags.length >= MAX_TAGS) tagError(`The tag limit has been reached (${MAX_TAGS})`, 409, 'DSM_TAG_LIMIT')
       const tag = { id: newTagId(store), name, createdAt: Date.now() }
       store.tags.push(tag)
       return tag
@@ -198,12 +198,12 @@ export function createTagIndex(options = {}) {
    */
   async function rename(id, rawName) {
     const name = normalizeTagName(rawName)
-    if (name === null) tagError(`标签名无效（非空、不含斜杠、不超过 ${MAX_TAG_NAME} 个字符）`, 400, 'DSM_TAG_NAME_INVALID')
+    if (name === null) tagError(`Invalid tag name (non-empty, no slashes, at most ${MAX_TAG_NAME} characters)`, 400, 'DSM_TAG_NAME_INVALID')
     const key = nameKey(name)
     return mutate((store) => {
       const tag = store.tags.find((t) => t.id === id)
-      if (!tag) tagError('标签不存在', 404, 'DSM_TAG_NOT_FOUND')
-      if (store.tags.some((t) => t.id !== tag.id && nameKey(t.name) === key)) tagError('同名标签已存在', 409, 'DSM_TAG_EXISTS')
+      if (!tag) tagError('Tag not found', 404, 'DSM_TAG_NOT_FOUND')
+      if (store.tags.some((t) => t.id !== tag.id && nameKey(t.name) === key)) tagError('A tag with the same name already exists', 409, 'DSM_TAG_EXISTS')
       tag.name = name
       return tag
     })
@@ -219,11 +219,11 @@ export function createTagIndex(options = {}) {
    */
   async function merge(fromId, toId) {
     if (!isSafeTagId(fromId) || !isSafeTagId(toId) || fromId === toId) {
-      tagError('合并的源/目标标签无效或相同', 400, 'DSM_TAG_INVALID')
+      tagError('The source/target tag for the merge is invalid or identical', 400, 'DSM_TAG_INVALID')
     }
     return mutate((store) => {
       if (!store.tags.some((t) => t.id === fromId) || !store.tags.some((t) => t.id === toId)) {
-        tagError('标签不存在', 404, 'DSM_TAG_NOT_FOUND')
+        tagError('Tag not found', 404, 'DSM_TAG_NOT_FOUND')
       }
       for (const [sid, list] of Object.entries(store.assignments)) {
         if (!list.includes(fromId)) continue
@@ -263,23 +263,23 @@ export function createTagIndex(options = {}) {
    *         | 400 DSM_TAG_UNKNOWN | 409 DSM_TAG_LIMIT
    */
   async function setTags(sessionId, tagIds) {
-    if (!isSafeSessionId(sessionId)) tagError('无效的 sessionId', 400, 'DSM_TAG_SESSION_INVALID')
-    if (!Array.isArray(tagIds)) tagError('tagIds 必须是数组', 400, 'DSM_TAG_IDS_INVALID')
+    if (!isSafeSessionId(sessionId)) tagError('Invalid sessionId', 400, 'DSM_TAG_SESSION_INVALID')
+    if (!Array.isArray(tagIds)) tagError('tagIds must be an array', 400, 'DSM_TAG_IDS_INVALID')
     const seen = new Set()
     const wanted = []
     for (const v of tagIds) {
       // Strings only (same reasoning as the star index): a number in the list
       // is a caller bug, not data to coerce.
-      if (!isSafeTagId(v)) tagError('无效的标签 id', 400, 'DSM_TAG_UNKNOWN')
+      if (!isSafeTagId(v)) tagError('Invalid tag id', 400, 'DSM_TAG_UNKNOWN')
       if (seen.has(v)) continue
       seen.add(v)
       wanted.push(v)
     }
-    if (wanted.length > MAX_TAGS_PER_SESSION) tagError(`单个会话最多 ${MAX_TAGS_PER_SESSION} 个标签`, 409, 'DSM_TAG_LIMIT')
+    if (wanted.length > MAX_TAGS_PER_SESSION) tagError(`A session can have at most ${MAX_TAGS_PER_SESSION} tags`, 409, 'DSM_TAG_LIMIT')
     return mutate((store) => {
       const known = new Set(store.tags.map((t) => t.id))
       const unknown = wanted.filter((id) => !known.has(id))
-      if (unknown.length) tagError(`未知的标签 id：${unknown.join('、')}`, 400, 'DSM_TAG_UNKNOWN')
+      if (unknown.length) tagError(`Unknown tag ids: ${unknown.join(', ')}`, 400, 'DSM_TAG_UNKNOWN')
       if (wanted.length) store.assignments[sessionId] = [...wanted]
       else delete store.assignments[sessionId]
       return store.assignments

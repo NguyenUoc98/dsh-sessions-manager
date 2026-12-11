@@ -144,7 +144,7 @@ export function createAutoArchiveStore(options = {}) {
       if (Object.prototype.hasOwnProperty.call(patch, 'inactiveDays')) {
         const days = Number(patch.inactiveDays)
         if (!INACTIVE_DAY_OPTIONS.includes(days)) {
-          const error = new Error(`inactiveDays 仅支持 ${INACTIVE_DAY_OPTIONS.join('、')}`)
+          const error = new Error(`inactiveDays only supports ${INACTIVE_DAY_OPTIONS.join(', ')}`)
           error.status = 400
           throw error
         }

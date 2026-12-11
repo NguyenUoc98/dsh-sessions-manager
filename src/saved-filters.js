@@ -146,7 +146,7 @@ export function createSavedFilters(options = {}) {
       const id = `f_${randomSuffix()}`
       if (!store.items.some((t) => t.id === id)) return id
     }
-    return filterError('无法生成筛选 id（随机碰撞异常）', 500, 'DSM_FILTER_ID_COLLISION')
+    return filterError('Could not generate a filter id (random collision error)', 500, 'DSM_FILTER_ID_COLLISION')
   }
 
   /**
@@ -159,7 +159,7 @@ export function createSavedFilters(options = {}) {
    */
   async function save(rawName, filters) {
     const name = normalizeFilterName(rawName)
-    if (name === null) filterError(`筛选名无效（非空、不含斜杠、不超过 ${MAX_FILTER_NAME} 个字符）`, 400, 'DSM_FILTER_NAME_INVALID')
+    if (name === null) filterError(`Invalid filter name (non-empty, no slashes, at most ${MAX_FILTER_NAME} characters)`, 400, 'DSM_FILTER_NAME_INVALID')
     // Bound the opaque payload before it can ever reach disk, with honest
     // codes for "not JSON at all" vs. "oversize".
     let serialized
@@ -168,14 +168,14 @@ export function createSavedFilters(options = {}) {
     } catch {
       serialized = undefined
     }
-    if (typeof serialized !== 'string') filterError('筛选条件必须是可 JSON 序列化的数据', 400, 'DSM_FILTER_INVALID')
-    if (serialized === 'null') filterError('筛选条件不能为 null', 400, 'DSM_FILTER_INVALID')
-    if (serialized.length > MAX_FILTER_JSON) filterError(`筛选条件过大（序列化后最多 ${MAX_FILTER_JSON} 字符）`, 400, 'DSM_FILTER_TOO_LARGE')
+    if (typeof serialized !== 'string') filterError('Filter conditions must be JSON-serializable data', 400, 'DSM_FILTER_INVALID')
+    if (serialized === 'null') filterError('Filter conditions cannot be null', 400, 'DSM_FILTER_INVALID')
+    if (serialized.length > MAX_FILTER_JSON) filterError(`Filter conditions are too large (at most ${MAX_FILTER_JSON} characters after serialization)`, 400, 'DSM_FILTER_TOO_LARGE')
     const payload = JSON.parse(serialized)
     const key = nameKey(name)
     return mutate((store) => {
-      if (store.items.some((t) => nameKey(t.name) === key)) filterError('同名筛选已存在', 409, 'DSM_FILTER_EXISTS')
-      if (store.items.length >= MAX_FILTERS) filterError(`保存的筛选已达上限（${MAX_FILTERS}）`, 409, 'DSM_FILTER_LIMIT')
+      if (store.items.some((t) => nameKey(t.name) === key)) filterError('A filter with the same name already exists', 409, 'DSM_FILTER_EXISTS')
+      if (store.items.length >= MAX_FILTERS) filterError(`The saved filter limit has been reached (${MAX_FILTERS})`, 409, 'DSM_FILTER_LIMIT')
       const item = { id: newFilterId(store), name, filters: payload, createdAt: Date.now() }
       store.items.push(item)
       return item
